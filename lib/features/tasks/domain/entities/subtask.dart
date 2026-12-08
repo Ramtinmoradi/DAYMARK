@@ -11,11 +11,7 @@ class SubtaskEntity extends Equatable {
   final String title;
   final bool isDone;
 
-  SubtaskEntity copyWith({
-    String? id,
-    String? title,
-    bool? isDone,
-  }) {
+  SubtaskEntity copyWith({String? id, String? title, bool? isDone}) {
     return SubtaskEntity(
       id: id ?? this.id,
       title: title ?? this.title,

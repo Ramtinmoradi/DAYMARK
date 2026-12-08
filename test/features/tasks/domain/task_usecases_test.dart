@@ -83,38 +83,44 @@ void main() {
   });
 
   group('CreateTask UseCase', () {
-    test('returns ValidationFailure when title is empty or whitespace', () async {
-      final useCase = CreateTask(repo);
-      final result = await useCase(
-        CreateTaskParams(
-          title: '   ',
-          dueDate: DateTime(2026, 12, 5),
-          dueTime: '10:30 AM',
-        ),
-      );
-      expect(result.isFailure, isTrue);
-      expect(result.failureOrNull, isA<ValidationFailure>());
-      expect(repo.store, isEmpty);
-    });
+    test(
+      'returns ValidationFailure when title is empty or whitespace',
+      () async {
+        final useCase = CreateTask(repo);
+        final result = await useCase(
+          CreateTaskParams(
+            title: '   ',
+            dueDate: DateTime(2026, 12, 5),
+            dueTime: '10:30 AM',
+          ),
+        );
+        expect(result.isFailure, isTrue);
+        expect(result.failureOrNull, isA<ValidationFailure>());
+        expect(repo.store, isEmpty);
+      },
+    );
 
-    test('creates task with normalized unassigned projectId and active status', () async {
-      final useCase = CreateTask(repo);
-      final result = await useCase(
-        CreateTaskParams(
-          title: 'Prepare Q1 hiring plan',
-          projectId: 'unassigned',
-          priority: TaskPriority.high,
-          dueDate: DateTime(2026, 12, 6),
-          dueTime: '10:30 AM',
-        ),
-      );
-      expect(result.isSuccess, isTrue);
-      final created = result.valueOrNull!;
-      expect(created.title, 'Prepare Q1 hiring plan');
-      expect(created.projectId, isNull);
-      expect(created.status, TaskStatus.active);
-      expect(repo.store.length, 1);
-    });
+    test(
+      'creates task with normalized unassigned projectId and active status',
+      () async {
+        final useCase = CreateTask(repo);
+        final result = await useCase(
+          CreateTaskParams(
+            title: 'Prepare Q1 hiring plan',
+            projectId: 'unassigned',
+            priority: TaskPriority.high,
+            dueDate: DateTime(2026, 12, 6),
+            dueTime: '10:30 AM',
+          ),
+        );
+        expect(result.isSuccess, isTrue);
+        final created = result.valueOrNull!;
+        expect(created.title, 'Prepare Q1 hiring plan');
+        expect(created.projectId, isNull);
+        expect(created.status, TaskStatus.active);
+        expect(repo.store.length, 1);
+      },
+    );
   });
 
   group('CompleteTask, RestoreTask & DuplicateTask', () {
@@ -141,18 +147,25 @@ void main() {
       repo.store.add(sample);
     });
 
-    test('CompleteTask marks task completed and RestoreTask restores to active', () async {
-      final complete = CompleteTask(repo);
-      final restore = RestoreTask(repo);
+    test(
+      'CompleteTask marks task completed and RestoreTask restores to active',
+      () async {
+        final complete = CompleteTask(repo);
+        final restore = RestoreTask(repo);
 
-      final doneResult = await complete(const CompleteTaskParams(taskId: 't1'));
-      expect(doneResult.isSuccess, isTrue);
-      expect(doneResult.valueOrNull!.status, TaskStatus.completed);
+        final doneResult = await complete(
+          const CompleteTaskParams(taskId: 't1'),
+        );
+        expect(doneResult.isSuccess, isTrue);
+        expect(doneResult.valueOrNull!.status, TaskStatus.completed);
 
-      final restoredResult = await restore(const RestoreTaskParams(taskId: 't1'));
-      expect(restoredResult.isSuccess, isTrue);
-      expect(restoredResult.valueOrNull!.status, TaskStatus.active);
-    });
+        final restoredResult = await restore(
+          const RestoreTaskParams(taskId: 't1'),
+        );
+        expect(restoredResult.isSuccess, isTrue);
+        expect(restoredResult.valueOrNull!.status, TaskStatus.active);
+      },
+    );
 
     test('DuplicateTask creates active copy with new IDs', () async {
       final duplicate = DuplicateTask(repo);
@@ -256,42 +269,47 @@ void main() {
   });
 
   group('Subtask UseCases', () {
-    test('Add, Update, and Delete subtask modify task subtasks cleanly', () async {
-      repo.store.add(
-        TaskEntity(
-          id: 't1',
-          title: 'Parent',
-          description: '',
-          projectId: null,
-          priority: TaskPriority.low,
-          status: TaskStatus.active,
-          dueDate: DateTime(2026, 12, 5),
-          dueTime: '9:00 AM',
-          reminderEnabled: false,
-          reminderOffsetMinutes: 30,
-          createdAt: DateTime(2026, 12, 1),
-          updatedAt: DateTime(2026, 12, 5),
-          subtasks: const [],
-        ),
-      );
+    test(
+      'Add, Update, and Delete subtask modify task subtasks cleanly',
+      () async {
+        repo.store.add(
+          TaskEntity(
+            id: 't1',
+            title: 'Parent',
+            description: '',
+            projectId: null,
+            priority: TaskPriority.low,
+            status: TaskStatus.active,
+            dueDate: DateTime(2026, 12, 5),
+            dueTime: '9:00 AM',
+            reminderEnabled: false,
+            reminderOffsetMinutes: 30,
+            createdAt: DateTime(2026, 12, 1),
+            updatedAt: DateTime(2026, 12, 5),
+            subtasks: const [],
+          ),
+        );
 
-      final add = AddSubtask(repo);
-      final update = UpdateSubtask(repo);
-      final delete = DeleteSubtask(repo);
+        final add = AddSubtask(repo);
+        final update = UpdateSubtask(repo);
+        final delete = DeleteSubtask(repo);
 
-      final added = await add(const AddSubtaskParams(taskId: 't1', title: 'Step 1'));
-      expect(added.valueOrNull!.subtasks.length, 1);
-      final subId = added.valueOrNull!.subtasks.first.id;
+        final added = await add(
+          const AddSubtaskParams(taskId: 't1', title: 'Step 1'),
+        );
+        expect(added.valueOrNull!.subtasks.length, 1);
+        final subId = added.valueOrNull!.subtasks.first.id;
 
-      final updated = await update(
-        UpdateSubtaskParams(taskId: 't1', subtaskId: subId, isDone: true),
-      );
-      expect(updated.valueOrNull!.subtasks.first.isDone, isTrue);
+        final updated = await update(
+          UpdateSubtaskParams(taskId: 't1', subtaskId: subId, isDone: true),
+        );
+        expect(updated.valueOrNull!.subtasks.first.isDone, isTrue);
 
-      final deleted = await delete(
-        DeleteSubtaskParams(taskId: 't1', subtaskId: subId),
-      );
-      expect(deleted.valueOrNull!.subtasks, isEmpty);
-    });
+        final deleted = await delete(
+          DeleteSubtaskParams(taskId: 't1', subtaskId: subId),
+        );
+        expect(deleted.valueOrNull!.subtasks, isEmpty);
+      },
+    );
   });
 }

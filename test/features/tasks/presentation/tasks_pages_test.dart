@@ -17,6 +17,7 @@ import 'package:daymark/features/tasks/presentation/bloc/task_list/task_list_sta
 import 'package:daymark/features/tasks/presentation/pages/all_tasks_page.dart';
 import 'package:daymark/features/tasks/presentation/pages/create_task_page.dart';
 import 'package:daymark/features/tasks/presentation/pages/task_details_page.dart';
+import 'package:daymark/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,8 +51,9 @@ void main() {
     );
   });
 
-  testWidgets('AllTasksPage renders tasks and dispatches filter events',
-      (tester) async {
+  testWidgets('AllTasksPage renders tasks and dispatches filter events', (
+    tester,
+  ) async {
     final bloc = MockTaskListBloc();
     final task = TaskEntity(
       id: 't1',
@@ -86,6 +88,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.lightTheme,
+        locale: const Locale('en'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
         home: BlocProvider<TaskListBloc>.value(
           value: bloc,
           child: const AllTasksPage(),
@@ -103,8 +108,9 @@ void main() {
         .called(1);
   });
 
-  testWidgets('CreateTaskPage shows validation error and dispatches submit',
-      (tester) async {
+  testWidgets('CreateTaskPage shows validation error and dispatches submit', (
+    tester,
+  ) async {
     final bloc = MockCreateTaskBloc();
     when(() => bloc.state).thenReturn(
       const CreateTaskState(
@@ -116,6 +122,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.lightTheme,
+        locale: const Locale('en'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
         home: BlocProvider<CreateTaskBloc>.value(
           value: bloc,
           child: const CreateTaskPage(),
@@ -134,14 +143,18 @@ void main() {
     verify(() => bloc.add(any<CreateTaskSubmitted>())).called(1);
   });
 
-  testWidgets('TaskDetailsPage renders Task Not Found for invalid task ID',
-      (tester) async {
+  testWidgets('TaskDetailsPage renders Task Not Found for invalid task ID', (
+    tester,
+  ) async {
     final bloc = MockTaskDetailBloc();
     when(() => bloc.state).thenReturn(const TaskDetailNotFound());
 
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.lightTheme,
+        locale: const Locale('en'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
         home: BlocProvider<TaskDetailBloc>.value(
           value: bloc,
           child: const TaskDetailsPage(taskId: 'invalid_id'),

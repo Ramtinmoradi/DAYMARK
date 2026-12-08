@@ -33,15 +33,15 @@ class CreateTaskParams extends Equatable {
 
   @override
   List<Object?> get props => [
-        title,
-        description,
-        projectId,
-        priority,
-        dueDate,
-        dueTime,
-        reminderEnabled,
-        reminderOffsetMinutes,
-      ];
+    title,
+    description,
+    projectId,
+    priority,
+    dueDate,
+    dueTime,
+    reminderEnabled,
+    reminderOffsetMinutes,
+  ];
 }
 
 class CreateTask implements UseCase<TaskEntity, CreateTaskParams> {
@@ -62,8 +62,8 @@ class CreateTask implements UseCase<TaskEntity, CreateTaskParams> {
     final today = DateTimeUtils.today();
     final normalizedProjectId =
         (params.projectId == null || params.projectId == 'unassigned')
-            ? null
-            : params.projectId;
+        ? null
+        : params.projectId;
 
     final task = TaskEntity(
       id: 't_${_uuid.v4()}',

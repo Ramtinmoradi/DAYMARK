@@ -10,10 +10,7 @@ import '../entities/task.dart';
 import '../repositories/task_repository.dart';
 
 class AddSubtaskParams extends Equatable {
-  const AddSubtaskParams({
-    required this.taskId,
-    required this.title,
-  });
+  const AddSubtaskParams({required this.taskId, required this.title});
 
   final String taskId;
   final String title;

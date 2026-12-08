@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/route_names.dart';
-import '../../../../core/constants/app_constants.dart';
 import '../../../../core/design_system/theme/app_colors.dart';
 import '../../../../core/design_system/theme/app_typography.dart';
 import '../../../../core/design_system/tokens/app_dimensions.dart';
@@ -18,6 +17,7 @@ import '../../../../core/utils/date_time_utils.dart';
 import '../../../../shared/extensions/context_extensions.dart';
 import '../../domain/entities/task.dart';
 import '../../domain/enums/task_filter.dart';
+import '../../domain/enums/task_priority.dart';
 import '../../domain/enums/task_sort.dart';
 import '../bloc/task_list/task_list_bloc.dart';
 import '../bloc/task_list/task_list_event.dart';
@@ -40,36 +40,67 @@ class _AllTasksPageState extends State<AllTasksPage> {
     super.dispose();
   }
 
-  String _dateGroupLabel(TaskEntity task, DateTime today, DateTime tomorrow) {
-    if (task.isOverdue(today)) return 'Overdue';
+  String _dateGroupLabel(
+    BuildContext context,
+    TaskEntity task,
+    DateTime today,
+    DateTime tomorrow,
+  ) {
+    final l10n = context.l10n;
+    final locale = context.localeCode;
+    if (task.isOverdue(today)) return l10n.overdueGroup;
     if (DateTimeUtils.isSameDay(task.dueDate, today)) {
-      return 'Today · ${DateTimeUtils.formatShortDate(task.dueDate)}';
+      return l10n.todayGroup(
+        DateTimeUtils.formatShortDate(task.dueDate, locale),
+      );
     }
     if (DateTimeUtils.isSameDay(task.dueDate, tomorrow)) {
-      return 'Tomorrow · ${DateTimeUtils.formatShortDate(task.dueDate)}';
+      return l10n.tomorrowGroup(
+        DateTimeUtils.formatShortDate(task.dueDate, locale),
+      );
     }
-    return DateTimeUtils.formatWeekdayShortDate(task.dueDate);
+    return DateTimeUtils.formatWeekdayShortDate(task.dueDate, locale);
   }
 
-  Map<String, List<TaskEntity>> _groupTasks(
+  String _priorityGroupLabel(BuildContext context, TaskPriority priority) {
+    final l10n = context.l10n;
+    final pLabel = switch (priority) {
+      TaskPriority.high => l10n.priorityHigh,
+      TaskPriority.medium => l10n.priorityMedium,
+      TaskPriority.low => l10n.priorityLow,
+    };
+    return l10n.priorityGroup(pLabel);
+  }
+
+  Map<String, ({bool isOverdue, List<TaskEntity> tasks})> _groupTasks(
+    BuildContext context,
     List<TaskEntity> tasks,
     TaskSort sort,
   ) {
     final today = DateTimeUtils.today();
     final tomorrow = DateTimeUtils.addDays(today, 1);
-    final groups = <String, List<TaskEntity>>{};
+    final groups = <String, ({bool isOverdue, List<TaskEntity> tasks})>{};
 
     for (final task in tasks) {
+      final isOverdueGroup = sort != TaskSort.priority && task.isOverdue(today);
       final key = sort == TaskSort.priority
-          ? '${task.priority.label} Priority'
-          : _dateGroupLabel(task, today, tomorrow);
-      groups.putIfAbsent(key, () => []).add(task);
+          ? _priorityGroupLabel(context, task.priority)
+          : _dateGroupLabel(context, task, today, tomorrow);
+      final existing = groups[key];
+      if (existing == null) {
+        groups[key] = (isOverdue: isOverdueGroup, tasks: [task]);
+      } else {
+        existing.tasks.add(task);
+      }
     }
     return groups;
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final locale = context.localeCode;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -123,7 +154,7 @@ class _AllTasksPageState extends State<AllTasksPage> {
                       delegate: SliverChildListDelegate([
                         AppTextField(
                           controller: _searchController,
-                          hint: 'Search title, project, date, or priority...',
+                          hint: l10n.searchTasksHint,
                           leadingIcon: Icons.search_rounded,
                           fillColor: AppColors.surface,
                           borderRadius: AppRadius.lgAll,
@@ -131,11 +162,11 @@ class _AllTasksPageState extends State<AllTasksPage> {
                               ? IconButton(
                                   onPressed: () {
                                     _searchController.clear();
-                                    context
-                                        .read<TaskListBloc>()
-                                        .add(const TaskListSearchChanged(''));
+                                    context.read<TaskListBloc>().add(
+                                      const TaskListSearchChanged(''),
+                                    );
                                   },
-                                  tooltip: 'Clear search',
+                                  tooltip: l10n.clearSearchSemantic,
                                   icon: const Icon(
                                     Icons.close_rounded,
                                     size: 16,
@@ -144,9 +175,9 @@ class _AllTasksPageState extends State<AllTasksPage> {
                                 )
                               : null,
                           onChanged: (value) {
-                            context
-                                .read<TaskListBloc>()
-                                .add(TaskListSearchChanged(value));
+                            context.read<TaskListBloc>().add(
+                              TaskListSearchChanged(value),
+                            );
                           },
                         ),
                         const SizedBox(height: AppSpacing.xl),
@@ -155,34 +186,52 @@ class _AllTasksPageState extends State<AllTasksPage> {
                           child: Row(
                             children: [
                               AppFilterChip(
-                                label: 'All (${state.allTasksCount})',
+                                label: l10n.filterAllCount(
+                                  DateTimeUtils.formatInt(
+                                    state.allTasksCount,
+                                    locale,
+                                  ),
+                                ),
                                 isSelected: state.filter == TaskFilter.all,
-                                onSelected: () => context
-                                    .read<TaskListBloc>()
-                                    .add(const TaskListFilterChanged(
-                                      TaskFilter.all,
-                                    )),
+                                onSelected: () =>
+                                    context.read<TaskListBloc>().add(
+                                      const TaskListFilterChanged(
+                                        TaskFilter.all,
+                                      ),
+                                    ),
                               ),
                               const SizedBox(width: AppSpacing.sm),
                               AppFilterChip(
-                                label: 'Upcoming (${state.upcomingCount})',
+                                label: l10n.filterUpcomingCount(
+                                  DateTimeUtils.formatInt(
+                                    state.upcomingCount,
+                                    locale,
+                                  ),
+                                ),
                                 isSelected: state.filter == TaskFilter.upcoming,
-                                onSelected: () => context
-                                    .read<TaskListBloc>()
-                                    .add(const TaskListFilterChanged(
-                                      TaskFilter.upcoming,
-                                    )),
+                                onSelected: () =>
+                                    context.read<TaskListBloc>().add(
+                                      const TaskListFilterChanged(
+                                        TaskFilter.upcoming,
+                                      ),
+                                    ),
                               ),
                               const SizedBox(width: AppSpacing.sm),
                               AppFilterChip(
-                                label: 'Completed (${state.completedCount})',
+                                label: l10n.filterCompletedCount(
+                                  DateTimeUtils.formatInt(
+                                    state.completedCount,
+                                    locale,
+                                  ),
+                                ),
                                 isSelected:
                                     state.filter == TaskFilter.completed,
-                                onSelected: () => context
-                                    .read<TaskListBloc>()
-                                    .add(const TaskListFilterChanged(
-                                      TaskFilter.completed,
-                                    )),
+                                onSelected: () =>
+                                    context.read<TaskListBloc>().add(
+                                      const TaskListFilterChanged(
+                                        TaskFilter.completed,
+                                      ),
+                                    ),
                               ),
                             ],
                           ),
@@ -204,11 +253,19 @@ class _AllTasksPageState extends State<AllTasksPage> {
   }
 
   Widget _buildHeader(BuildContext context, TaskListState state) {
+    final l10n = context.l10n;
+    final locale = context.localeCode;
     final subtitle = state is TaskListLoaded
-        ? '${state.activeCount} active · ${state.completedCount} completed'
-        : 'Loading tasks...';
-    final sortLabel =
-        state is TaskListLoaded ? state.sort.label : TaskSort.dueDate.label;
+        ? l10n.activeCompletedSubtitle(
+            DateTimeUtils.formatInt(state.activeCount, locale),
+            DateTimeUtils.formatInt(state.completedCount, locale),
+          )
+        : l10n.loadingTasks;
+    final sortLabel = state is TaskListLoaded
+        ? (state.sort == TaskSort.priority
+              ? l10n.sortPriority
+              : l10n.sortDueDate)
+        : l10n.sortDueDate;
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -217,7 +274,7 @@ class _AllTasksPageState extends State<AllTasksPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('All Tasks', style: AppTypography.displayLgMobile),
+              Text(l10n.allTasksTitle, style: AppTypography.displayLgMobile),
               const SizedBox(height: AppSpacing.xs),
               Text(
                 subtitle,
@@ -236,9 +293,9 @@ class _AllTasksPageState extends State<AllTasksPage> {
                 side: BorderSide(color: AppColors.border),
               ),
               child: InkWell(
-                onTap: () => context
-                    .read<TaskListBloc>()
-                    .add(const TaskListSortToggled()),
+                onTap: () => context.read<TaskListBloc>().add(
+                  const TaskListSortToggled(),
+                ),
                 customBorder: const StadiumBorder(),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -268,7 +325,7 @@ class _AllTasksPageState extends State<AllTasksPage> {
             const SizedBox(width: AppSpacing.sm),
             AppIconButton(
               icon: Icons.add_rounded,
-              semanticLabel: 'Create new task',
+              semanticLabel: l10n.createNewTaskSemantic,
               onPressed: () async {
                 await context.push(
                   RoutePaths.createTaskLocation(returnTo: RoutePaths.tasks),
@@ -285,31 +342,44 @@ class _AllTasksPageState extends State<AllTasksPage> {
   }
 
   Widget _buildEmptyState(BuildContext context, TaskListLoaded state) {
+    final l10n = context.l10n;
     final String title;
     final String message;
     if (state.searchQuery.isNotEmpty) {
-      title = 'No tasks match "${state.searchQuery}"';
-      message = 'Try another keyword or clear the search bar.';
+      title = l10n.noTasksMatchQuery(state.searchQuery);
+      message = l10n.tryAnotherKeyword;
     } else if (state.filter == TaskFilter.upcoming) {
-      title = 'No upcoming tasks';
-      message = 'All scheduled tasks are completed or in the past.';
+      title = l10n.noUpcomingTasksTitle;
+      message = l10n.noUpcomingTasksDesc;
     } else if (state.filter == TaskFilter.completed) {
-      title = 'No completed tasks yet';
-      message = 'Check off a task to see it archived here.';
+      title = l10n.noCompletedTasksTitle;
+      message = l10n.noCompletedTasksDesc;
     } else {
-      title = 'No tasks yet';
-      message = 'Create your first task to get started.';
+      title = l10n.noTasksYetTitle;
+      message = l10n.noTasksYetDesc;
     }
 
+    final noTasksAtAll = state.allTasksCount == 0;
     return AppEmptyState(
-      icon: Icons.filter_list_off_rounded,
+      icon: noTasksAtAll
+          ? Icons.checklist_rounded
+          : Icons.filter_list_off_rounded,
       title: title,
       message: message,
-      actionLabel: 'Clear filters',
-      onAction: () {
-        _searchController.clear();
-        context.read<TaskListBloc>().add(const TaskListFiltersReset());
-      },
+      actionLabel: noTasksAtAll ? l10n.createTask : l10n.clearFilters,
+      onAction: noTasksAtAll
+          ? () async {
+              await context.push(
+                RoutePaths.createTaskLocation(returnTo: RoutePaths.tasks),
+              );
+              if (context.mounted) {
+                context.read<TaskListBloc>().add(const TaskListLoadedEvent());
+              }
+            }
+          : () {
+              _searchController.clear();
+              context.read<TaskListBloc>().add(const TaskListFiltersReset());
+            },
     );
   }
 
@@ -317,12 +387,14 @@ class _AllTasksPageState extends State<AllTasksPage> {
     BuildContext context,
     TaskListLoaded state,
   ) {
-    final grouped = _groupTasks(state.tasks, state.sort);
+    final l10n = context.l10n;
+    final grouped = _groupTasks(context, state.tasks, state.sort);
     final widgets = <Widget>[];
 
     for (final entry in grouped.entries) {
       final groupTitle = entry.key;
-      final items = entry.value;
+      final groupData = entry.value;
+      final items = groupData.tasks;
 
       widgets.add(
         Padding(
@@ -338,13 +410,13 @@ class _AllTasksPageState extends State<AllTasksPage> {
                     style: AppTypography.titleMd.copyWith(
                       fontFamily: AppTypography.headingFamily,
                       fontWeight: FontWeight.w700,
-                      color: groupTitle == 'Overdue'
+                      color: groupData.isOverdue
                           ? AppColors.error
                           : AppColors.deepNavy,
                     ),
                   ),
                   Text(
-                    '${items.length} ${items.length == 1 ? 'task' : 'tasks'}',
+                    l10n.taskCountLabel(items.length),
                     style: AppTypography.monoSm,
                   ),
                 ],
@@ -353,8 +425,8 @@ class _AllTasksPageState extends State<AllTasksPage> {
               ...items.map((task) {
                 final projectName = task.projectId != null
                     ? (state.projectNamesById[task.projectId!] ??
-                        AppConstants.unassignedProjectLabel)
-                    : AppConstants.unassignedProjectLabel;
+                          l10n.unassignedLabel)
+                    : l10n.unassignedLabel;
 
                 return Padding(
                   padding: const EdgeInsets.only(bottom: AppSpacing.md),
@@ -364,11 +436,11 @@ class _AllTasksPageState extends State<AllTasksPage> {
                     showDateWithTime: true,
                     onToggle: (isDone) {
                       context.read<TaskListBloc>().add(
-                            TaskListCompletionToggled(
-                              taskId: task.id,
-                              isCompleted: isDone,
-                            ),
-                          );
+                        TaskListCompletionToggled(
+                          taskId: task.id,
+                          isCompleted: isDone,
+                        ),
+                      );
                     },
                     onTap: () async {
                       await context.push(
@@ -378,9 +450,9 @@ class _AllTasksPageState extends State<AllTasksPage> {
                         ),
                       );
                       if (context.mounted) {
-                        context
-                            .read<TaskListBloc>()
-                            .add(const TaskListLoadedEvent());
+                        context.read<TaskListBloc>().add(
+                          const TaskListLoadedEvent(),
+                        );
                       }
                     },
                   ),

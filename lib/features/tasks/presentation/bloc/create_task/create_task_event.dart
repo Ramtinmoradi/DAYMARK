@@ -41,13 +41,13 @@ final class CreateTaskSubmitted extends CreateTaskEvent {
 
   @override
   List<Object?> get props => [
-        title,
-        description,
-        projectId,
-        priority,
-        dueDate,
-        dueTime,
-        reminderEnabled,
-        reminderOffsetMinutes,
-      ];
+    title,
+    description,
+    projectId,
+    priority,
+    dueDate,
+    dueTime,
+    reminderEnabled,
+    reminderOffsetMinutes,
+  ];
 }

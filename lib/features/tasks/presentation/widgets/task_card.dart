@@ -9,6 +9,7 @@ import '../../../../core/design_system/widgets/indicators/priority_badge.dart';
 import '../../../../core/design_system/widgets/indicators/status_badge.dart';
 import '../../../../core/design_system/widgets/indicators/task_checkbox.dart';
 import '../../../../core/utils/date_time_utils.dart';
+import '../../../../shared/extensions/context_extensions.dart';
 import '../../domain/entities/task.dart';
 import '../../domain/enums/task_priority.dart';
 
@@ -30,6 +31,8 @@ class TaskCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final locale = context.localeCode;
     final today = DateTimeUtils.today();
     final isDone = task.isCompleted;
     final isOverdue = task.isOverdue(today);
@@ -43,12 +46,13 @@ class TaskCard extends StatelessWidget {
     final timeColor = isOverdue
         ? AppColors.error
         : (!isDone && task.priority == TaskPriority.high && isToday)
-            ? AppColors.onSoftOrange
-            : AppColors.onSurfaceVariant;
+        ? AppColors.onSoftOrange
+        : AppColors.onSurfaceVariant;
 
+    final formattedTime = DateTimeUtils.formatDisplayTime(task.dueTime, locale);
     final timeLabel = showDateWithTime
-        ? '${DateTimeUtils.formatShortDate(task.dueDate)} · ${task.dueTime}'
-        : task.dueTime;
+        ? '${DateTimeUtils.formatShortDate(task.dueDate, locale)} · $formattedTime'
+        : formattedTime;
 
     return Material(
       color: AppColors.surface,
@@ -68,10 +72,10 @@ class TaskCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Transform.translate(
-                offset: const Offset(-AppSpacing.sm, -AppSpacing.sm),
+                offset: const Offset(0, -AppSpacing.sm),
                 child: TaskCheckbox(
                   value: isDone,
-                  semanticLabel: 'Toggle ${task.title}',
+                  semanticLabel: l10n.toggleTaskSemantic(task.title),
                   onChanged: onToggle,
                 ),
               ),
@@ -82,12 +86,7 @@ class TaskCard extends StatelessWidget {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: Text(
-                            task.title,
-                            style: titleStyle,
-                          ),
-                        ),
+                        Expanded(child: Text(task.title, style: titleStyle)),
                         const SizedBox(width: AppSpacing.sm),
                         _buildBadge(isDone, isOverdue),
                       ],

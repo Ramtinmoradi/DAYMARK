@@ -34,9 +34,7 @@ class TaskModel {
     if (rawSubtasks is List) {
       for (final item in rawSubtasks) {
         if (item is Map) {
-          subtasks.add(
-            SubtaskModel.fromJson(Map<String, dynamic>.from(item)),
-          );
+          subtasks.add(SubtaskModel.fromJson(Map<String, dynamic>.from(item)));
         }
       }
     }
@@ -51,7 +49,8 @@ class TaskModel {
       dueDate: dueDateIso,
       dueTime: json['dueTime']?.toString() ?? '10:30 AM',
       reminderEnabled: json['reminderEnabled'] == true,
-      reminderOffsetMinutes: (json['reminderOffsetMinutes'] as num?)?.toInt() ?? 30,
+      reminderOffsetMinutes:
+          (json['reminderOffsetMinutes'] as num?)?.toInt() ?? 30,
       createdAt: json['createdAt']?.toString() ?? dueDateIso,
       updatedAt: json['updatedAt']?.toString() ?? dueDateIso,
       subtasks: subtasks,
@@ -91,20 +90,20 @@ class TaskModel {
   final List<SubtaskModel> subtasks;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'title': title,
-        'description': description,
-        'projectId': projectId,
-        'priority': priority,
-        'status': status,
-        'dueDate': dueDate,
-        'dueTime': dueTime,
-        'reminderEnabled': reminderEnabled,
-        'reminderOffsetMinutes': reminderOffsetMinutes,
-        'createdAt': createdAt,
-        'updatedAt': updatedAt,
-        'subtasks': subtasks.map((s) => s.toJson()).toList(),
-      };
+    'id': id,
+    'title': title,
+    'description': description,
+    'projectId': projectId,
+    'priority': priority,
+    'status': status,
+    'dueDate': dueDate,
+    'dueTime': dueTime,
+    'reminderEnabled': reminderEnabled,
+    'reminderOffsetMinutes': reminderOffsetMinutes,
+    'createdAt': createdAt,
+    'updatedAt': updatedAt,
+    'subtasks': subtasks.map((s) => s.toJson()).toList(),
+  };
 
   TaskEntity toEntity() {
     return TaskEntity(

@@ -131,15 +131,12 @@ void main() {
     blocTest<TaskListBloc, TaskListState>(
       'emits [TaskListLoading, TaskListLoaded] on TaskListLoadedEvent',
       build: () {
-        when(() => getAllTasks(any())).thenAnswer(
-          (_) async => Success([sampleTask]),
-        );
-        when(() => getAllProjects(any())).thenAnswer(
-          (_) async => Success(sampleProjectsOverview),
-        );
-        when(() => filterTasks(any())).thenAnswer(
-          (_) async => Success([sampleTask]),
-        );
+        when(() => getAllTasks(any()))
+            .thenAnswer((_) async => Success([sampleTask]));
+        when(() => getAllProjects(any()))
+            .thenAnswer((_) async => Success(sampleProjectsOverview));
+        when(() => filterTasks(any()))
+            .thenAnswer((_) async => Success([sampleTask]));
         return TaskListBloc(
           getAllTasks: getAllTasks,
           filterTasks: filterTasks,
@@ -172,10 +169,7 @@ void main() {
         );
       },
       act: (bloc) => bloc.add(const TaskListLoadedEvent()),
-      expect: () => [
-        const TaskListLoading(),
-        isA<TaskListError>(),
-      ],
+      expect: () => [const TaskListLoading(), isA<TaskListError>()],
     );
   });
 
@@ -207,12 +201,11 @@ void main() {
     blocTest<TaskDetailBloc, TaskDetailState>(
       'emits [TaskDetailLoading, TaskDetailNotFound] for invalid task ID',
       build: () {
-        when(() => getTaskById(any())).thenAnswer(
-          (_) async => const ResultFailure(TaskNotFoundFailure()),
-        );
-        when(() => getAllProjects(any())).thenAnswer(
-          (_) async => Success(sampleProjectsOverview),
-        );
+        when(
+          () => getTaskById(any()),
+        ).thenAnswer((_) async => const ResultFailure(TaskNotFoundFailure()));
+        when(() => getAllProjects(any()))
+            .thenAnswer((_) async => Success(sampleProjectsOverview));
         return TaskDetailBloc(
           getTaskById: getTaskById,
           updateTask: updateTask,
@@ -227,10 +220,7 @@ void main() {
         );
       },
       act: (bloc) => bloc.add(const TaskDetailLoadedEvent('missing_id')),
-      expect: () => [
-        const TaskDetailLoading(),
-        isA<TaskDetailNotFound>(),
-      ],
+      expect: () => [const TaskDetailLoading(), isA<TaskDetailNotFound>()],
     );
   });
 

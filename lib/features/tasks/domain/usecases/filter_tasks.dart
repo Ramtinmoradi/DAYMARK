@@ -35,16 +35,16 @@ class FilterTasksParams extends Equatable {
 
   @override
   List<Object?> get props => [
-        filter,
-        sort,
-        query,
-        priorityFilter,
-        statusFilter,
-        projectIdFilter,
-        dateFilter,
-        projectNamesById,
-        referenceToday,
-      ];
+    filter,
+    sort,
+    query,
+    priorityFilter,
+    statusFilter,
+    projectIdFilter,
+    dateFilter,
+    projectNamesById,
+    referenceToday,
+  ];
 }
 
 class FilterTasks implements UseCase<List<TaskEntity>, FilterTasksParams> {
@@ -58,8 +58,9 @@ class FilterTasks implements UseCase<List<TaskEntity>, FilterTasksParams> {
     return result.fold(
       onFailure: ResultFailure.new,
       onSuccess: (tasks) {
-        final today =
-            DateTimeUtils.dateOnly(params.referenceToday ?? DateTime.now());
+        final today = DateTimeUtils.dateOnly(
+          params.referenceToday ?? DateTime.now(),
+        );
         final q = params.query.trim().toLowerCase();
 
         final filtered = tasks.where((t) {

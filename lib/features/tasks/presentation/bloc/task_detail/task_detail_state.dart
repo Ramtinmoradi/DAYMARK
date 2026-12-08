@@ -61,8 +61,9 @@ final class TaskDetailLoaded extends TaskDetailState {
     return TaskDetailLoaded(
       task: task ?? this.task,
       projects: projects ?? this.projects,
-      statusMessage:
-          clearStatusMessage ? null : (statusMessage ?? this.statusMessage),
+      statusMessage: clearStatusMessage
+          ? null
+          : (statusMessage ?? this.statusMessage),
       isErrorStatus: isErrorStatus ?? this.isErrorStatus,
     );
   }

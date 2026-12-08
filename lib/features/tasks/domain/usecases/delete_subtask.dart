@@ -7,10 +7,7 @@ import '../entities/task.dart';
 import '../repositories/task_repository.dart';
 
 class DeleteSubtaskParams extends Equatable {
-  const DeleteSubtaskParams({
-    required this.taskId,
-    required this.subtaskId,
-  });
+  const DeleteSubtaskParams({required this.taskId, required this.subtaskId});
 
   final String taskId;
   final String subtaskId;
@@ -30,8 +27,9 @@ class DeleteSubtask implements UseCase<TaskEntity, DeleteSubtaskParams> {
     return existingResult.fold(
       onFailure: ResultFailure.new,
       onSuccess: (task) {
-        final updatedSubtasks =
-            task.subtasks.where((s) => s.id != params.subtaskId).toList();
+        final updatedSubtasks = task.subtasks
+            .where((s) => s.id != params.subtaskId)
+            .toList();
         final updated = task.copyWith(
           subtasks: updatedSubtasks,
           updatedAt: DateTimeUtils.today(),

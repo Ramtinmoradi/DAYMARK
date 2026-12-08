@@ -32,15 +32,8 @@ class SubtaskModel {
   final String title;
   final bool isDone;
 
-  Map<String, dynamic> toJson() => {
-        'id': id,
-        'title': title,
-        'done': isDone,
-      };
+  Map<String, dynamic> toJson() => {'id': id, 'title': title, 'done': isDone};
 
-  SubtaskEntity toEntity() => SubtaskEntity(
-        id: id,
-        title: title,
-        isDone: isDone,
-      );
+  SubtaskEntity toEntity() =>
+      SubtaskEntity(id: id, title: title, isDone: isDone);
 }

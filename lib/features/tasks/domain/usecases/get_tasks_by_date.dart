@@ -15,7 +15,8 @@ class GetTasksByDateParams extends Equatable {
   List<Object?> get props => [date];
 }
 
-class GetTasksByDate implements UseCase<List<TaskEntity>, GetTasksByDateParams> {
+class GetTasksByDate
+    implements UseCase<List<TaskEntity>, GetTasksByDateParams> {
   const GetTasksByDate(this._repository);
 
   final TaskRepository _repository;
@@ -28,9 +29,11 @@ class GetTasksByDate implements UseCase<List<TaskEntity>, GetTasksByDateParams> 
     return result.fold(
       onFailure: ResultFailure.new,
       onSuccess: (tasks) {
-        final sorted = [...tasks]..sort(
-            (a, b) => DateTimeUtils.to24Hour(a.dueTime)
-                .compareTo(DateTimeUtils.to24Hour(b.dueTime)),
+        final sorted = [...tasks]
+          ..sort(
+            (a, b) =>
+                DateTimeUtils.to24Hour(a.dueTime)
+                    .compareTo(DateTimeUtils.to24Hour(b.dueTime)),
           );
         return Success(sorted);
       },

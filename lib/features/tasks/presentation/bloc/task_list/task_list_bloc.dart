@@ -20,7 +20,7 @@ class TaskListBloc extends Bloc<TaskListEvent, TaskListState> {
     required this._completeTask,
     required this._restoreTask,
     required this._getAllProjects,
-  })  : super(const TaskListInitial()) {
+  }) : super(const TaskListInitial()) {
     on<TaskListLoadedEvent>(_onLoaded);
     on<TaskListFilterChanged>(_onFilterChanged);
     on<TaskListSortToggled>(_onSortToggled);
@@ -106,11 +106,7 @@ class TaskListBloc extends Bloc<TaskListEvent, TaskListState> {
 
     if (opResult.isFailure) {
       if (current is TaskListLoaded) {
-        emit(
-          current.copyWith(
-            operationError: opResult.failureOrNull?.message,
-          ),
-        );
+        emit(current.copyWith(operationError: opResult.failureOrNull?.message));
       } else {
         emit(TaskListError(opResult.failureOrNull!.message));
       }
@@ -140,8 +136,7 @@ class TaskListBloc extends Bloc<TaskListEvent, TaskListState> {
     final activeCount = allTasks.where((t) => !t.isCompleted).length;
     final upcomingCount = allTasks
         .where(
-          (t) =>
-              !t.isCompleted && !DateTimeUtils.isBeforeDay(t.dueDate, today),
+          (t) => !t.isCompleted && !DateTimeUtils.isBeforeDay(t.dueDate, today),
         )
         .length;
     final completedCount = allTasks.where((t) => t.isCompleted).length;

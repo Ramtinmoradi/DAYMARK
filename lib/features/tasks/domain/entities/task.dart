@@ -88,18 +88,18 @@ class TaskEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        title,
-        description,
-        projectId,
-        priority,
-        status,
-        dueDate,
-        dueTime,
-        reminderEnabled,
-        reminderOffsetMinutes,
-        createdAt,
-        updatedAt,
-        subtasks,
-      ];
+    id,
+    title,
+    description,
+    projectId,
+    priority,
+    status,
+    dueDate,
+    dueTime,
+    reminderEnabled,
+    reminderOffsetMinutes,
+    createdAt,
+    updatedAt,
+    subtasks,
+  ];
 }

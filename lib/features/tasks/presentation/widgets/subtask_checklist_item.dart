@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/design_system/theme/app_colors.dart';
 import '../../../../core/design_system/widgets/indicators/task_checkbox.dart';
+import '../../../../shared/extensions/context_extensions.dart';
 import '../../domain/entities/subtask.dart';
 
 class SubtaskChecklistItem extends StatelessWidget {
@@ -30,7 +31,7 @@ class SubtaskChecklistItem extends StatelessWidget {
         if (onDelete != null)
           IconButton(
             onPressed: onDelete,
-            tooltip: 'Remove subtask',
+            tooltip: context.l10n.removeSubtaskTooltip,
             icon: const Icon(
               Icons.close_rounded,
               size: 16,

@@ -9,10 +9,8 @@ import 'create_task_event.dart';
 import 'create_task_state.dart';
 
 class CreateTaskBloc extends Bloc<CreateTaskEvent, CreateTaskState> {
-  CreateTaskBloc({
-    required this._createTask,
-    required this._getAllProjects,
-  })  : super(const CreateTaskState()) {
+  CreateTaskBloc({required this._createTask, required this._getAllProjects})
+    : super(const CreateTaskState()) {
     on<CreateTaskInitialized>(_onInitialized);
     on<CreateTaskSubmitted>(_onSubmitted);
   }
@@ -27,9 +25,7 @@ class CreateTaskBloc extends Bloc<CreateTaskEvent, CreateTaskState> {
     emit(state.copyWith(status: CreateTaskStatus.loadingProjects));
     final projectsResult = await _getAllProjects(const NoParams());
     final projects = projectsResult.isSuccess
-        ? projectsResult.valueOrNull!.projects
-            .map((p) => p.project)
-            .toList()
+        ? projectsResult.valueOrNull!.projects.map((p) => p.project).toList()
         : <ProjectEntity>[];
 
     emit(

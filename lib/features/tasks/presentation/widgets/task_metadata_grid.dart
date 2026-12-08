@@ -5,21 +5,26 @@ import '../../../../core/design_system/theme/app_typography.dart';
 import '../../../../core/design_system/tokens/app_radius.dart';
 import '../../../../core/design_system/tokens/app_spacing.dart';
 import '../../../../core/utils/date_time_utils.dart';
+import '../../../../shared/extensions/context_extensions.dart';
 import '../../domain/entities/task.dart';
 
 class TaskMetadataGrid extends StatelessWidget {
-  const TaskMetadataGrid({
-    required this.task,
-    super.key,
-  });
+  const TaskMetadataGrid({required this.task, super.key});
 
   final TaskEntity task;
 
   @override
   Widget build(BuildContext context) {
-    final reminderText = task.reminderEnabled
-        ? '${task.reminderOffsetMinutes} min before'
-        : 'Off';
+    final l10n = context.l10n;
+    final locale = context.localeCode;
+
+    final reminderText = !task.reminderEnabled
+        ? l10n.reminderOff
+        : (task.reminderOffsetMinutes == 60
+              ? l10n.reminderHourBefore
+              : l10n.reminderMinutesBefore(
+                  DateTimeUtils.formatInt(task.reminderOffsetMinutes, locale),
+                ));
 
     return Row(
       children: [
@@ -27,9 +32,12 @@ class TaskMetadataGrid extends StatelessWidget {
           child: _MetadataCard(
             icon: Icons.schedule_outlined,
             iconColor: AppColors.accentOrange,
-            label: 'Due Date',
-            primaryValue: DateTimeUtils.formatFullDate(task.dueDate),
-            secondaryValue: task.dueTime,
+            label: l10n.dueDateLabel,
+            primaryValue: DateTimeUtils.formatFullDate(task.dueDate, locale),
+            secondaryValue: DateTimeUtils.formatDisplayTime(
+              task.dueTime,
+              locale,
+            ),
             secondaryColor: AppColors.onSoftOrange,
             secondaryIsMono: true,
           ),
@@ -39,10 +47,11 @@ class TaskMetadataGrid extends StatelessWidget {
           child: _MetadataCard(
             icon: Icons.notifications_active_outlined,
             iconColor: AppColors.primaryNavy,
-            label: 'Reminder',
+            label: l10n.reminderLabel,
             primaryValue: reminderText,
-            secondaryValue:
-                'Updated ${DateTimeUtils.formatShortDate(task.updatedAt)}',
+            secondaryValue: l10n.updatedDate(
+              DateTimeUtils.formatShortDate(task.updatedAt, locale),
+            ),
             secondaryColor: AppColors.onSurfaceVariant,
             secondaryIsMono: false,
           ),
@@ -106,13 +115,12 @@ class _MetadataCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.xs),
           Text(
             secondaryValue,
-            style: (secondaryIsMono
-                    ? AppTypography.monoSm
-                    : AppTypography.bodySm)
-                .copyWith(
-              color: secondaryColor,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
+            style:
+                (secondaryIsMono ? AppTypography.monoSm : AppTypography.bodySm)
+                    .copyWith(
+                      color: secondaryColor,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
           ),
         ],
       ),

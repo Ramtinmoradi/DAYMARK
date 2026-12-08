@@ -10,6 +10,7 @@ import '../../../../core/design_system/widgets/inputs/app_dropdown.dart';
 import '../../../../core/design_system/widgets/inputs/app_picker_tile.dart';
 import '../../../../core/design_system/widgets/inputs/app_text_field.dart';
 import '../../../../core/utils/date_time_utils.dart';
+import '../../../../shared/extensions/context_extensions.dart';
 import '../../../projects/domain/entities/project.dart';
 import '../../domain/entities/task.dart';
 import '../../domain/enums/task_priority.dart';
@@ -37,11 +38,8 @@ class EditTaskSheet extends StatefulWidget {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       barrierColor: AppColors.barrierColor,
-      builder: (_) => EditTaskSheet(
-        task: task,
-        projects: projects,
-        onSave: onSave,
-      ),
+      builder: (_) =>
+          EditTaskSheet(task: task, projects: projects, onSave: onSave),
     );
   }
 
@@ -58,17 +56,17 @@ class _EditTaskSheetState extends State<EditTaskSheet> {
   late String _selectedTime;
   late bool _reminderEnabled;
   late int _reminderOffset;
-  String? _titleError;
+  bool _hasTitleError = false;
 
   @override
   void initState() {
     super.initState();
     _titleController = TextEditingController(text: widget.task.title);
     _descController = TextEditingController(text: widget.task.description);
-    final projectExists = widget.task.projectId != null &&
+    final projectExists =
+        widget.task.projectId != null &&
         widget.projects.any((p) => p.id == widget.task.projectId);
-    _selectedProjectId =
-        projectExists ? widget.task.projectId! : 'unassigned';
+    _selectedProjectId = projectExists ? widget.task.projectId! : 'unassigned';
     _selectedPriority = widget.task.priority;
     _selectedDate = widget.task.dueDate;
     _selectedTime = widget.task.dueTime;
@@ -101,10 +99,7 @@ class _EditTaskSheetState extends State<EditTaskSheet> {
       hour: int.tryParse(t24[0]) ?? 10,
       minute: int.tryParse(t24[1]) ?? 30,
     );
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: initial,
-    );
+    final picked = await showTimePicker(context: context, initialTime: initial);
     if (picked != null) {
       final hh = picked.hour.toString().padLeft(2, '0');
       final mm = picked.minute.toString().padLeft(2, '0');
@@ -115,7 +110,7 @@ class _EditTaskSheetState extends State<EditTaskSheet> {
   void _submit() {
     final title = _titleController.text.trim();
     if (title.isEmpty) {
-      setState(() => _titleError = 'Task title cannot be empty.');
+      setState(() => _hasTitleError = true);
       return;
     }
 
@@ -134,9 +129,21 @@ class _EditTaskSheetState extends State<EditTaskSheet> {
     widget.onSave(updated);
   }
 
+  String _priorityLabel(TaskPriority p) {
+    final l10n = context.l10n;
+    return switch (p) {
+      TaskPriority.high => l10n.priorityHigh,
+      TaskPriority.medium => l10n.priorityMedium,
+      TaskPriority.low => l10n.priorityLow,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final locale = context.localeCode;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.surface,
@@ -158,14 +165,14 @@ class _EditTaskSheetState extends State<EditTaskSheet> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Edit Task',
+                  l10n.editTask,
                   style: AppTypography.titleLg.copyWith(
                     color: AppColors.deepNavy,
                   ),
                 ),
                 IconButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  tooltip: 'Close edit modal',
+                  tooltip: l10n.closeEditModalTooltip,
                   style: IconButton.styleFrom(
                     backgroundColor: AppColors.background,
                     minimumSize: const Size(32, 32),
@@ -181,18 +188,18 @@ class _EditTaskSheetState extends State<EditTaskSheet> {
             const SizedBox(height: AppSpacing.md),
             AppTextField(
               controller: _titleController,
-              label: 'Title',
-              errorText: _titleError,
+              label: l10n.titleLabel,
+              errorText: _hasTitleError ? l10n.validationNameRequired : null,
               onChanged: (_) {
-                if (_titleError != null) {
-                  setState(() => _titleError = null);
+                if (_hasTitleError) {
+                  setState(() => _hasTitleError = false);
                 }
               },
             ),
             const SizedBox(height: AppSpacing.md),
             AppTextField(
               controller: _descController,
-              label: 'Description',
+              label: l10n.descriptionLabel,
               maxLines: 2,
             ),
             const SizedBox(height: AppSpacing.md),
@@ -200,7 +207,7 @@ class _EditTaskSheetState extends State<EditTaskSheet> {
               children: [
                 Expanded(
                   child: AppDropdown<String>(
-                    label: 'Project',
+                    label: l10n.projectLabel,
                     value: _selectedProjectId,
                     items: [
                       ...widget.projects.map(
@@ -209,9 +216,9 @@ class _EditTaskSheetState extends State<EditTaskSheet> {
                           child: Text(p.name, overflow: TextOverflow.ellipsis),
                         ),
                       ),
-                      const DropdownMenuItem(
+                      DropdownMenuItem(
                         value: 'unassigned',
-                        child: Text('Unassigned'),
+                        child: Text(l10n.unassignedLabel),
                       ),
                     ],
                     onChanged: (val) {
@@ -224,13 +231,13 @@ class _EditTaskSheetState extends State<EditTaskSheet> {
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: AppDropdown<TaskPriority>(
-                    label: 'Priority',
+                    label: l10n.priorityLabel,
                     value: _selectedPriority,
                     items: TaskPriority.values
                         .map(
                           (p) => DropdownMenuItem(
                             value: p,
-                            child: Text(p.label),
+                            child: Text(_priorityLabel(p)),
                           ),
                         )
                         .toList(),
@@ -248,16 +255,22 @@ class _EditTaskSheetState extends State<EditTaskSheet> {
               children: [
                 Expanded(
                   child: AppPickerTile(
-                    label: 'Due Date',
-                    valueText: DateTimeUtils.formatShortDate(_selectedDate),
+                    label: l10n.dueDateLabel,
+                    valueText: DateTimeUtils.formatShortDate(
+                      _selectedDate,
+                      locale,
+                    ),
                     onTap: _pickDate,
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: AppPickerTile(
-                    label: 'Due Time',
-                    valueText: _selectedTime,
+                    label: l10n.dueTimeLabel,
+                    valueText: DateTimeUtils.formatDisplayTime(
+                      _selectedTime,
+                      locale,
+                    ),
                     onTap: _pickTime,
                   ),
                 ),
@@ -270,20 +283,37 @@ class _EditTaskSheetState extends State<EditTaskSheet> {
                 Expanded(
                   child: TaskCheckbox(
                     value: _reminderEnabled,
-                    label: 'Reminder',
+                    label: l10n.reminderLabel,
                     strikethroughOnChecked: false,
                     onChanged: (val) => setState(() => _reminderEnabled = val),
                   ),
                 ),
                 SizedBox(
-                  width: 140,
+                  width: 148,
                   child: AppDropdown<int>(
                     value: _reminderOffset,
                     enabled: _reminderEnabled,
-                    items: const [
-                      DropdownMenuItem(value: 15, child: Text('15 min before')),
-                      DropdownMenuItem(value: 30, child: Text('30 min before')),
-                      DropdownMenuItem(value: 60, child: Text('1 hour before')),
+                    items: [
+                      DropdownMenuItem(
+                        value: 15,
+                        child: Text(
+                          l10n.reminderMinutesBefore(
+                            DateTimeUtils.formatInt(15, locale),
+                          ),
+                        ),
+                      ),
+                      DropdownMenuItem(
+                        value: 30,
+                        child: Text(
+                          l10n.reminderMinutesBefore(
+                            DateTimeUtils.formatInt(30, locale),
+                          ),
+                        ),
+                      ),
+                      DropdownMenuItem(
+                        value: 60,
+                        child: Text(l10n.reminderHourBefore),
+                      ),
                     ],
                     onChanged: (val) {
                       if (val != null) {
@@ -295,10 +325,7 @@ class _EditTaskSheetState extends State<EditTaskSheet> {
               ],
             ),
             const SizedBox(height: AppSpacing.lg),
-            AppButton(
-              label: 'Save Changes',
-              onPressed: _submit,
-            ),
+            AppButton(label: l10n.saveChanges, onPressed: _submit),
           ],
         ),
       ),

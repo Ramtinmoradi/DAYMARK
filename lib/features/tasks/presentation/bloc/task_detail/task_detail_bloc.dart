@@ -28,7 +28,7 @@ class TaskDetailBloc extends Bloc<TaskDetailEvent, TaskDetailState> {
     required this._updateSubtask,
     required this._deleteSubtask,
     required this._getAllProjects,
-  })  : super(const TaskDetailInitial()) {
+  }) : super(const TaskDetailInitial()) {
     on<TaskDetailLoadedEvent>(_onLoaded);
     on<TaskDetailCompletionToggled>(_onCompletionToggled);
     on<TaskDetailUpdated>(_onUpdated);
@@ -56,13 +56,12 @@ class TaskDetailBloc extends Bloc<TaskDetailEvent, TaskDetailState> {
   ) async {
     emit(const TaskDetailLoading());
 
-    final taskResult =
-        await _getTaskById(GetTaskByIdParams(taskId: event.taskId));
+    final taskResult = await _getTaskById(
+      GetTaskByIdParams(taskId: event.taskId),
+    );
     final projectsResult = await _getAllProjects(const NoParams());
     final projects = projectsResult.isSuccess
-        ? projectsResult.valueOrNull!.projects
-            .map((p) => p.project)
-            .toList()
+        ? projectsResult.valueOrNull!.projects.map((p) => p.project).toList()
         : <ProjectEntity>[];
 
     taskResult.fold(
@@ -73,9 +72,8 @@ class TaskDetailBloc extends Bloc<TaskDetailEvent, TaskDetailState> {
           emit(TaskDetailError(failure.message));
         }
       },
-      onSuccess: (task) => emit(
-        TaskDetailLoaded(task: task, projects: projects),
-      ),
+      onSuccess: (task) =>
+          emit(TaskDetailLoaded(task: task, projects: projects)),
     );
   }
 
@@ -93,10 +91,7 @@ class TaskDetailBloc extends Bloc<TaskDetailEvent, TaskDetailState> {
 
     result.fold(
       onFailure: (failure) => emit(
-        current.copyWith(
-          statusMessage: failure.message,
-          isErrorStatus: true,
-        ),
+        current.copyWith(statusMessage: failure.message, isErrorStatus: true),
       ),
       onSuccess: (updated) => emit(
         current.copyWith(
@@ -120,10 +115,7 @@ class TaskDetailBloc extends Bloc<TaskDetailEvent, TaskDetailState> {
     final result = await _updateTask(UpdateTaskParams(task: event.task));
     result.fold(
       onFailure: (failure) => emit(
-        current.copyWith(
-          statusMessage: failure.message,
-          isErrorStatus: true,
-        ),
+        current.copyWith(statusMessage: failure.message, isErrorStatus: true),
       ),
       onSuccess: (updated) => emit(
         current.copyWith(
@@ -142,14 +134,12 @@ class TaskDetailBloc extends Bloc<TaskDetailEvent, TaskDetailState> {
     final current = state;
     if (current is! TaskDetailLoaded) return;
 
-    final result =
-        await _duplicateTask(DuplicateTaskParams(taskId: current.task.id));
+    final result = await _duplicateTask(
+      DuplicateTaskParams(taskId: current.task.id),
+    );
     result.fold(
       onFailure: (failure) => emit(
-        current.copyWith(
-          statusMessage: failure.message,
-          isErrorStatus: true,
-        ),
+        current.copyWith(statusMessage: failure.message, isErrorStatus: true),
       ),
       onSuccess: (_) => emit(
         current.copyWith(
@@ -170,10 +160,7 @@ class TaskDetailBloc extends Bloc<TaskDetailEvent, TaskDetailState> {
     final result = await _deleteTask(DeleteTaskParams(taskId: current.task.id));
     result.fold(
       onFailure: (failure) => emit(
-        current.copyWith(
-          statusMessage: failure.message,
-          isErrorStatus: true,
-        ),
+        current.copyWith(statusMessage: failure.message, isErrorStatus: true),
       ),
       onSuccess: (_) => emit(const TaskDetailDeletedSuccess()),
     );
@@ -191,10 +178,7 @@ class TaskDetailBloc extends Bloc<TaskDetailEvent, TaskDetailState> {
     );
     result.fold(
       onFailure: (failure) => emit(
-        current.copyWith(
-          statusMessage: failure.message,
-          isErrorStatus: true,
-        ),
+        current.copyWith(statusMessage: failure.message, isErrorStatus: true),
       ),
       onSuccess: (updated) => emit(
         current.copyWith(
@@ -222,10 +206,7 @@ class TaskDetailBloc extends Bloc<TaskDetailEvent, TaskDetailState> {
     );
     result.fold(
       onFailure: (failure) => emit(
-        current.copyWith(
-          statusMessage: failure.message,
-          isErrorStatus: true,
-        ),
+        current.copyWith(statusMessage: failure.message, isErrorStatus: true),
       ),
       onSuccess: (updated) => emit(
         current.copyWith(
@@ -245,17 +226,11 @@ class TaskDetailBloc extends Bloc<TaskDetailEvent, TaskDetailState> {
     if (current is! TaskDetailLoaded) return;
 
     final result = await _deleteSubtask(
-      DeleteSubtaskParams(
-        taskId: current.task.id,
-        subtaskId: event.subtaskId,
-      ),
+      DeleteSubtaskParams(taskId: current.task.id, subtaskId: event.subtaskId),
     );
     result.fold(
       onFailure: (failure) => emit(
-        current.copyWith(
-          statusMessage: failure.message,
-          isErrorStatus: true,
-        ),
+        current.copyWith(statusMessage: failure.message, isErrorStatus: true),
       ),
       onSuccess: (updated) => emit(
         current.copyWith(

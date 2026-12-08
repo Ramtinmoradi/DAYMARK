@@ -3,7 +3,14 @@ import 'package:equatable/equatable.dart';
 import '../../../../projects/domain/entities/project.dart';
 import '../../../domain/entities/task.dart';
 
-enum CreateTaskStatus { initial, loadingProjects, ready, submitting, success, failure }
+enum CreateTaskStatus {
+  initial,
+  loadingProjects,
+  ready,
+  submitting,
+  success,
+  failure,
+}
 
 class CreateTaskState extends Equatable {
   const CreateTaskState({
@@ -36,17 +43,18 @@ class CreateTaskState extends Equatable {
       validationError: clearValidationError
           ? null
           : (validationError ?? this.validationError),
-      errorMessage:
-          clearErrorMessage ? null : (errorMessage ?? this.errorMessage),
+      errorMessage: clearErrorMessage
+          ? null
+          : (errorMessage ?? this.errorMessage),
     );
   }
 
   @override
   List<Object?> get props => [
-        status,
-        projects,
-        createdTask,
-        validationError,
-        errorMessage,
-      ];
+    status,
+    projects,
+    createdTask,
+    validationError,
+    errorMessage,
+  ];
 }

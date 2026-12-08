@@ -77,25 +77,26 @@ final class TaskListLoaded extends TaskListState {
           ? null
           : (priorityFilter ?? this.priorityFilter),
       projectNamesById: projectNamesById ?? this.projectNamesById,
-      operationError:
-          clearOperationError ? null : (operationError ?? this.operationError),
+      operationError: clearOperationError
+          ? null
+          : (operationError ?? this.operationError),
     );
   }
 
   @override
   List<Object?> get props => [
-        tasks,
-        allTasksCount,
-        activeCount,
-        upcomingCount,
-        completedCount,
-        filter,
-        sort,
-        searchQuery,
-        priorityFilter,
-        projectNamesById,
-        operationError,
-      ];
+    tasks,
+    allTasksCount,
+    activeCount,
+    upcomingCount,
+    completedCount,
+    filter,
+    sort,
+    searchQuery,
+    priorityFilter,
+    projectNamesById,
+    operationError,
+  ];
 }
 
 final class TaskListError extends TaskListState {

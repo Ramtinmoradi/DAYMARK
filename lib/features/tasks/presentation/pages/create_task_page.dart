@@ -18,17 +18,14 @@ import '../../../../core/design_system/widgets/indicators/app_filter_chip.dart';
 import '../../../../core/design_system/widgets/inputs/app_picker_tile.dart';
 import '../../../../core/design_system/widgets/inputs/app_text_field.dart';
 import '../../../../core/utils/date_time_utils.dart';
+import '../../../../shared/extensions/context_extensions.dart';
 import '../../domain/enums/task_priority.dart';
 import '../bloc/create_task/create_task_bloc.dart';
 import '../bloc/create_task/create_task_event.dart';
 import '../bloc/create_task/create_task_state.dart';
 
 class CreateTaskPage extends StatefulWidget {
-  const CreateTaskPage({
-    this.returnTo,
-    this.initialDate,
-    super.key,
-  });
+  const CreateTaskPage({this.returnTo, this.initialDate, super.key});
 
   final String? returnTo;
   final DateTime? initialDate;
@@ -54,8 +51,8 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
   @override
   void initState() {
     super.initState();
-    _dueDate = widget.initialDate ??
-        DateTimeUtils.addDays(DateTimeUtils.today(), 1);
+    _dueDate =
+        widget.initialDate ?? DateTimeUtils.addDays(DateTimeUtils.today(), 1);
   }
 
   @override
@@ -81,12 +78,13 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
       _exitPage();
       return;
     }
+    final l10n = context.l10n;
     final discard = await AppConfirmDialog.show(
       context,
-      title: 'Discard unsaved task?',
-      message: 'Your entered task details have not been saved yet.',
-      confirmLabel: 'Discard',
-      cancelLabel: 'Keep Editing',
+      title: l10n.discardTaskTitle,
+      message: l10n.discardTaskMessage,
+      confirmLabel: l10n.discardAction,
+      cancelLabel: l10n.keepEditingAction,
     );
     if (discard == true && mounted) {
       _exitPage();
@@ -114,10 +112,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
       hour: int.tryParse(t24[0]) ?? 10,
       minute: int.tryParse(t24[1]) ?? 30,
     );
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: initial,
-    );
+    final picked = await showTimePicker(context: context, initialTime: initial);
     if (picked != null) {
       final hh = picked.hour.toString().padLeft(2, '0');
       final mm = picked.minute.toString().padLeft(2, '0');
@@ -130,21 +125,22 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
 
   void _submit() {
     context.read<CreateTaskBloc>().add(
-          CreateTaskSubmitted(
-            title: _titleController.text,
-            description: _descController.text,
-            projectId: _selectedProjectId,
-            priority: _priority,
-            dueDate: _dueDate,
-            dueTime: _dueTime,
-            reminderEnabled: _reminderEnabled,
-            reminderOffsetMinutes: _reminderOffsetMinutes,
-          ),
-        );
+      CreateTaskSubmitted(
+        title: _titleController.text,
+        description: _descController.text,
+        projectId: _selectedProjectId,
+        priority: _priority,
+        dueDate: _dueDate,
+        dueTime: _dueTime,
+        reminderEnabled: _reminderEnabled,
+        reminderOffsetMinutes: _reminderOffsetMinutes,
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return BlocConsumer<CreateTaskBloc, CreateTaskState>(
       listener: (context, state) {
         if (!_projectInitialized && state.projects.isNotEmpty) {
@@ -173,7 +169,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
               bottom: false,
               child: Column(
                 children: [
-                  _buildHeader(),
+                  _buildHeader(context),
                   Expanded(
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.fromLTRB(
@@ -194,15 +190,15 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                             StorageErrorBanner(message: state.errorMessage!),
                             const SizedBox(height: AppSpacing.md),
                           ],
-                          _buildTitleAndDescCard(state),
+                          _buildTitleAndDescCard(context, state),
                           const SizedBox(height: AppSpacing.xl),
-                          _buildProjectSelection(state),
+                          _buildProjectSelection(context, state),
                           const SizedBox(height: AppSpacing.xl),
-                          _buildDateTimeRow(),
+                          _buildDateTimeRow(context),
                           const SizedBox(height: AppSpacing.xl),
-                          _buildPrioritySelection(),
+                          _buildPrioritySelection(context),
                           const SizedBox(height: AppSpacing.xl),
-                          _buildReminderCard(),
+                          _buildReminderCard(context),
                         ],
                       ),
                     ),
@@ -223,7 +219,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                     vertical: AppSpacing.lg,
                   ),
                   child: AppButton(
-                    label: isSubmitting ? 'Saving task...' : 'Create Task',
+                    label: isSubmitting ? l10n.savingTask : l10n.createTask,
                     isLoading: isSubmitting,
                     onPressed: isSubmitting ? null : _submit,
                   ),
@@ -236,7 +232,8 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(BuildContext context) {
+    final l10n = context.l10n;
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.xl,
@@ -249,10 +246,10 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
         children: [
           AppIconButton(
             icon: Icons.close_rounded,
-            semanticLabel: 'Cancel and go back',
+            semanticLabel: l10n.cancelAndGoBackSemantic,
             onPressed: _handleClose,
           ),
-          const Text('Create New Task', style: AppTypography.titleLg),
+          Text(l10n.createNewTaskTitle, style: AppTypography.titleLg),
           const SizedBox(width: AppDimensions.iconButtonSize),
         ],
       ),
@@ -260,6 +257,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
   }
 
   Widget _buildSuccessBanner(BuildContext context, String createdTaskId) {
+    final l10n = context.l10n;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -280,7 +278,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
               ),
               const SizedBox(width: AppSpacing.sm),
               Text(
-                'Task saved.',
+                l10n.taskSaved,
                 style: AppTypography.bodySm.copyWith(color: AppColors.success),
               ),
             ],
@@ -295,7 +293,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                   ),
                 ),
                 child: Text(
-                  'View Task',
+                  l10n.viewTask,
                   style: AppTypography.labelMd.copyWith(
                     color: AppColors.deepNavy,
                     decoration: TextDecoration.underline,
@@ -306,7 +304,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
               GestureDetector(
                 onTap: () => context.go(RoutePaths.tasks),
                 child: Text(
-                  'All Tasks',
+                  l10n.allTasksTitle,
                   style: AppTypography.labelMd.copyWith(
                     color: AppColors.primaryNavy,
                     decoration: TextDecoration.underline,
@@ -320,7 +318,8 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
     );
   }
 
-  Widget _buildTitleAndDescCard(CreateTaskState state) {
+  Widget _buildTitleAndDescCard(BuildContext context, CreateTaskState state) {
+    final l10n = context.l10n;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.xl),
@@ -334,17 +333,17 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
           AppTextField(
             controller: _titleController,
             focusNode: _titleFocusNode,
-            label: 'Task title',
+            label: l10n.taskTitleLabel,
             isRequired: true,
-            hint: 'e.g. Prepare Q1 hiring plan',
+            hint: l10n.taskTitleHint,
             errorText: state.validationError,
             onChanged: (_) => setState(() => _isDirty = true),
           ),
           const SizedBox(height: AppSpacing.lg),
           AppTextField(
             controller: _descController,
-            label: 'Description (optional)',
-            hint: 'Add context, links, or deliverables...',
+            label: l10n.descriptionOptionalLabel,
+            hint: l10n.descriptionHint,
             maxLines: 3,
             onChanged: (_) => setState(() => _isDirty = true),
           ),
@@ -353,17 +352,18 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
     );
   }
 
-  Widget _buildProjectSelection(CreateTaskState state) {
+  Widget _buildProjectSelection(BuildContext context, CreateTaskState state) {
+    final l10n = context.l10n;
     final options = <(String?, String)>[
       ...state.projects.map((p) => (p.id, p.name)),
-      (null, AppConstants.unassignedProjectLabel),
+      (null, l10n.unassignedLabel),
     ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Project',
+          l10n.projectLabel,
           style: AppTypography.labelMd.copyWith(color: AppColors.deepNavy),
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -388,21 +388,23 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
     );
   }
 
-  Widget _buildDateTimeRow() {
+  Widget _buildDateTimeRow(BuildContext context) {
+    final l10n = context.l10n;
+    final locale = context.localeCode;
     return Row(
       children: [
         Expanded(
           child: AppPickerTile(
-            label: 'Due Date',
-            valueText: DateTimeUtils.formatShortDate(_dueDate),
+            label: l10n.dueDateLabel,
+            valueText: DateTimeUtils.formatShortDate(_dueDate, locale),
             onTap: _pickDate,
           ),
         ),
         const SizedBox(width: AppSpacing.md),
         Expanded(
           child: AppPickerTile(
-            label: 'Due Time',
-            valueText: _dueTime,
+            label: l10n.dueTimeLabel,
+            valueText: DateTimeUtils.formatDisplayTime(_dueTime, locale),
             onTap: _pickTime,
           ),
         ),
@@ -410,12 +412,13 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
     );
   }
 
-  Widget _buildPrioritySelection() {
+  Widget _buildPrioritySelection(BuildContext context) {
+    final l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Priority',
+          l10n.priorityLabel,
           style: AppTypography.labelMd.copyWith(color: AppColors.deepNavy),
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -433,15 +436,21 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                 ? AppColors.onSoftOrange
                 : (selected ? AppColors.surface : AppColors.onSurfaceVariant);
 
+            final pLabel = switch (p) {
+              TaskPriority.high => l10n.priorityHigh,
+              TaskPriority.medium => l10n.priorityMedium,
+              TaskPriority.low => l10n.priorityLow,
+            };
+
             return Expanded(
               child: Padding(
-                padding: EdgeInsets.only(
-                  right: p == TaskPriority.high ? 0 : AppSpacing.sm,
+                padding: EdgeInsetsDirectional.only(
+                  end: p == TaskPriority.high ? 0 : AppSpacing.sm,
                 ),
                 child: Semantics(
                   button: true,
                   selected: selected,
-                  label: '${p.label} priority',
+                  label: l10n.priorityGroup(pLabel),
                   child: InkWell(
                     onTap: () {
                       setState(() {
@@ -475,7 +484,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                             const SizedBox(width: AppSpacing.xs),
                           ],
                           Text(
-                            p.label,
+                            pLabel,
                             style: AppTypography.labelMd.copyWith(
                               color: textColor,
                             ),
@@ -493,7 +502,9 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
     );
   }
 
-  Widget _buildReminderCard() {
+  Widget _buildReminderCard(BuildContext context) {
+    final l10n = context.l10n;
+    final locale = context.localeCode;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -526,7 +537,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Reminder Preference',
+                      l10n.reminderPreferenceTitle,
                       style: AppTypography.titleMd.copyWith(
                         color: AppColors.deepNavy,
                       ),
@@ -534,8 +545,13 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                     const SizedBox(height: AppSpacing.xs),
                     Text(
                       _reminderEnabled
-                          ? '$_reminderOffsetMinutes min before due time'
-                          : 'Reminders off',
+                          ? l10n.reminderMinutesBeforeDue(
+                              DateTimeUtils.formatInt(
+                                _reminderOffsetMinutes,
+                                locale,
+                              ),
+                            )
+                          : l10n.remindersOff,
                       style: AppTypography.bodySm,
                     ),
                   ],
@@ -561,11 +577,15 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
             Row(
               children: AppConstants.reminderOffsets.map((offset) {
                 final selected = _reminderOffsetMinutes == offset;
-                final label = offset == 60 ? '1 hour' : '$offset min';
+                final label = switch (offset) {
+                  15 => l10n.reminder15Min,
+                  60 => l10n.reminder1Hour,
+                  _ => l10n.reminder30Min,
+                };
                 return Expanded(
                   child: Padding(
-                    padding: EdgeInsets.only(
-                      right: offset == AppConstants.reminderOffsets.last
+                    padding: EdgeInsetsDirectional.only(
+                      end: offset == AppConstants.reminderOffsets.last
                           ? 0
                           : AppSpacing.sm,
                     ),
