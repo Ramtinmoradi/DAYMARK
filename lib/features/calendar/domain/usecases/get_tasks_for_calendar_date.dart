@@ -31,9 +31,11 @@ class GetTasksForCalendarDate
     return result.fold(
       onFailure: ResultFailure.new,
       onSuccess: (tasks) {
-        final sorted = [...tasks]..sort(
-            (a, b) => DateTimeUtils.to24Hour(a.dueTime)
-                .compareTo(DateTimeUtils.to24Hour(b.dueTime)),
+        final sorted = [...tasks]
+          ..sort(
+            (a, b) =>
+                DateTimeUtils.to24Hour(a.dueTime)
+                    .compareTo(DateTimeUtils.to24Hour(b.dueTime)),
           );
         return Success(sorted);
       },

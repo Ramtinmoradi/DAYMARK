@@ -5,6 +5,7 @@ import '../../../../core/design_system/theme/app_typography.dart';
 import '../../../../core/design_system/tokens/app_radius.dart';
 import '../../../../core/design_system/tokens/app_spacing.dart';
 import '../../../../core/utils/date_time_utils.dart';
+import '../../../../shared/extensions/context_extensions.dart';
 import '../../../tasks/domain/entities/task.dart';
 import '../../../tasks/domain/enums/task_priority.dart';
 import 'calendar_day_cell.dart';
@@ -27,7 +28,16 @@ class CalendarMonthGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const weekdayHeaders = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+    final l10n = context.l10n;
+    final weekdayHeaders = [
+      l10n.weekdaySunShort,
+      l10n.weekdayMonShort,
+      l10n.weekdayTueShort,
+      l10n.weekdayWedShort,
+      l10n.weekdayThuShort,
+      l10n.weekdayFriShort,
+      l10n.weekdaySatShort,
+    ];
     final today = DateTimeUtils.today();
 
     // Sunday = 0, Monday = 1, ..., Saturday = 6

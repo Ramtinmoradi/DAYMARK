@@ -21,11 +21,11 @@ class CalendarMonthData extends Equatable {
 
   @override
   List<Object?> get props => [
-        year,
-        month,
-        selectedDate,
-        tasksByDateKey,
-        selectedDateTasks,
-        projectNamesById,
-      ];
+    year,
+    month,
+    selectedDate,
+    tasksByDateKey,
+    selectedDateTasks,
+    projectNamesById,
+  ];
 }

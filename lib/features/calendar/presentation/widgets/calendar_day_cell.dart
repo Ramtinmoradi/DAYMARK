@@ -4,6 +4,8 @@ import '../../../../core/design_system/theme/app_colors.dart';
 import '../../../../core/design_system/theme/app_typography.dart';
 import '../../../../core/design_system/tokens/app_dimensions.dart';
 import '../../../../core/design_system/tokens/app_motion.dart';
+import '../../../../core/utils/date_time_utils.dart';
+import '../../../../shared/extensions/context_extensions.dart';
 
 class CalendarDayCell extends StatelessWidget {
   const CalendarDayCell({
@@ -27,12 +29,16 @@ class CalendarDayCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final locale = context.localeCode;
+    final dayLabel = DateTimeUtils.formatInt(dayNumber, locale);
+
     if (!isCurrentMonth) {
       return SizedBox(
         height: AppDimensions.minTouchTarget,
         child: Center(
           child: Text(
-            '$dayNumber',
+            dayLabel,
             style: AppTypography.bodySm.copyWith(
               color: AppColors.onSurfaceVariant,
               fontFeatures: const [FontFeature.tabularFigures()],
@@ -52,7 +58,7 @@ class CalendarDayCell extends StatelessWidget {
     return Semantics(
       button: true,
       selected: isSelected,
-      label: 'Day $dayNumber',
+      label: l10n.daySemantic(dayLabel),
       child: InkWell(
         onTap: onTap,
         customBorder: const CircleBorder(),
@@ -74,7 +80,7 @@ class CalendarDayCell extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    '$dayNumber',
+                    dayLabel,
                     style: AppTypography.bodyMd.copyWith(
                       color: textColor,
                       fontFeatures: const [FontFeature.tabularFigures()],

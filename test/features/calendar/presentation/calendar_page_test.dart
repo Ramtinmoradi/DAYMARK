@@ -8,6 +8,7 @@ import 'package:daymark/features/calendar/presentation/pages/calendar_page.dart'
 import 'package:daymark/features/tasks/domain/entities/task.dart';
 import 'package:daymark/features/tasks/domain/enums/task_priority.dart';
 import 'package:daymark/features/tasks/domain/enums/task_status.dart';
+import 'package:daymark/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,8 +23,9 @@ void main() {
     registerFallbackValue(CalendarDateSelected(DateTime(2026, 12, 10)));
   });
 
-  testWidgets('CalendarPage renders scheduled tasks and selects date on tap',
-      (tester) async {
+  testWidgets('CalendarPage renders scheduled tasks and selects date on tap', (
+    tester,
+  ) async {
     final bloc = MockCalendarBloc();
     final selectedDate = DateTime(2026, 12, 5);
     final task = TaskEntity(
@@ -48,7 +50,9 @@ void main() {
           year: 2026,
           month: 12,
           selectedDate: selectedDate,
-          tasksByDateKey: {'2026-12-05': [task]},
+          tasksByDateKey: {
+            '2026-12-05': [task],
+          },
           selectedDateTasks: [task],
           projectNamesById: const {'p1': 'Product Strategy'},
         ),
@@ -58,6 +62,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.lightTheme,
+        locale: const Locale('en'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
         home: BlocProvider<CalendarBloc>.value(
           value: bloc,
           child: const CalendarPage(),

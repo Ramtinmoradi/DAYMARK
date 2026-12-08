@@ -25,10 +25,7 @@ class GetTasksForCalendarMonthParams extends Equatable {
 
 class GetTasksForCalendarMonth
     implements UseCase<CalendarMonthData, GetTasksForCalendarMonthParams> {
-  const GetTasksForCalendarMonth(
-    this._taskRepository,
-    this._projectRepository,
-  );
+  const GetTasksForCalendarMonth(this._taskRepository, this._projectRepository);
 
   final TaskRepository _taskRepository;
   final ProjectRepository _projectRepository;
@@ -59,8 +56,9 @@ class GetTasksForCalendarMonth
 
     for (final entry in grouped.entries) {
       entry.value.sort(
-        (a, b) => DateTimeUtils.to24Hour(a.dueTime)
-            .compareTo(DateTimeUtils.to24Hour(b.dueTime)),
+        (a, b) =>
+            DateTimeUtils.to24Hour(a.dueTime)
+                .compareTo(DateTimeUtils.to24Hour(b.dueTime)),
       );
     }
 

@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/route_names.dart';
-import '../../../../core/constants/app_constants.dart';
 import '../../../../core/design_system/theme/app_colors.dart';
 import '../../../../core/design_system/theme/app_typography.dart';
 import '../../../../core/design_system/tokens/app_dimensions.dart';
@@ -14,6 +13,7 @@ import '../../../../core/design_system/widgets/common/storage_error_banner.dart'
 import '../../../../core/design_system/widgets/indicators/priority_badge.dart';
 import '../../../../core/design_system/widgets/indicators/status_badge.dart';
 import '../../../../core/utils/date_time_utils.dart';
+import '../../../../shared/extensions/context_extensions.dart';
 import '../../../tasks/domain/entities/task.dart';
 import '../../../tasks/domain/enums/task_priority.dart';
 import '../bloc/calendar_bloc.dart';
@@ -36,9 +36,9 @@ class CalendarPage extends StatelessWidget {
       ),
     );
     if (context.mounted) {
-      context
-          .read<CalendarBloc>()
-          .add(CalendarInitialized(initialDate: selectedDate));
+      context.read<CalendarBloc>().add(
+        CalendarInitialized(initialDate: selectedDate),
+      );
     }
   }
 
@@ -51,14 +51,17 @@ class CalendarPage extends StatelessWidget {
       RoutePaths.taskDetailsLocation(taskId, returnTo: RoutePaths.calendar),
     );
     if (context.mounted) {
-      context
-          .read<CalendarBloc>()
-          .add(CalendarInitialized(initialDate: selectedDate));
+      context.read<CalendarBloc>().add(
+        CalendarInitialized(initialDate: selectedDate),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final locale = context.localeCode;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -98,15 +101,15 @@ class CalendarPage extends StatelessWidget {
                     child: CalendarHeader(
                       year: data.year,
                       month: data.month,
-                      onTodayTap: () => context
-                          .read<CalendarBloc>()
-                          .add(const CalendarTodayRequested()),
-                      onPreviousMonth: () => context
-                          .read<CalendarBloc>()
-                          .add(const CalendarPreviousMonthRequested()),
-                      onNextMonth: () => context
-                          .read<CalendarBloc>()
-                          .add(const CalendarNextMonthRequested()),
+                      onTodayTap: () => context.read<CalendarBloc>().add(
+                        const CalendarTodayRequested(),
+                      ),
+                      onPreviousMonth: () => context.read<CalendarBloc>().add(
+                        const CalendarPreviousMonthRequested(),
+                      ),
+                      onNextMonth: () => context.read<CalendarBloc>().add(
+                        const CalendarNextMonthRequested(),
+                      ),
                     ),
                   ),
                 ),
@@ -133,11 +136,16 @@ class CalendarPage extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            DateTimeUtils.formatHeaderDate(data.selectedDate),
+                            DateTimeUtils.formatHeaderDate(
+                              data.selectedDate,
+                              locale,
+                            ),
                             style: AppTypography.titleLg,
                           ),
                           Text(
-                            '${dayTasks.length} scheduled',
+                            l10n.scheduledCount(
+                              DateTimeUtils.formatInt(dayTasks.length, locale),
+                            ),
                             style: AppTypography.monoSm,
                           ),
                         ],
@@ -147,11 +155,14 @@ class CalendarPage extends StatelessWidget {
                         AppEmptyState(
                           compact: true,
                           icon: Icons.event_busy_outlined,
-                          title:
-                              'No tasks scheduled for ${DateTimeUtils.formatShortDate(data.selectedDate)}',
-                          message:
-                              'Schedule a task to plan work for this date.',
-                          actionLabel: 'Schedule a task',
+                          title: l10n.noTasksScheduledFor(
+                            DateTimeUtils.formatShortDate(
+                              data.selectedDate,
+                              locale,
+                            ),
+                          ),
+                          message: l10n.noTasksScheduledDesc,
+                          actionLabel: l10n.scheduleTaskAction,
                           onAction: () =>
                               _openCreateForDate(context, data.selectedDate),
                         )
@@ -159,8 +170,8 @@ class CalendarPage extends StatelessWidget {
                         ...dayTasks.map((task) {
                           final projectName = task.projectId != null
                               ? (data.projectNamesById[task.projectId!] ??
-                                  AppConstants.unassignedProjectLabel)
-                              : AppConstants.unassignedProjectLabel;
+                                    l10n.unassignedLabel)
+                              : l10n.unassignedLabel;
                           return Padding(
                             padding: const EdgeInsets.only(
                               bottom: AppSpacing.md,
@@ -201,6 +212,7 @@ class _CalendarTaskTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final locale = context.localeCode;
     final isDone = task.isCompleted;
     final timeColor = (!isDone && task.priority == TaskPriority.high)
         ? AppColors.onSoftOrange
@@ -220,7 +232,7 @@ class _CalendarTaskTile extends StatelessWidget {
           child: Row(
             children: [
               Text(
-                task.dueTime,
+                DateTimeUtils.formatDisplayTime(task.dueTime, locale),
                 style: AppTypography.monoSm.copyWith(color: timeColor),
               ),
               const SizedBox(width: AppSpacing.md),

@@ -7,6 +7,7 @@ import '../../../../core/design_system/tokens/app_radius.dart';
 import '../../../../core/design_system/tokens/app_spacing.dart';
 import '../../../../core/design_system/widgets/buttons/app_icon_button.dart';
 import '../../../../core/utils/date_time_utils.dart';
+import '../../../../shared/extensions/context_extensions.dart';
 
 class CalendarHeader extends StatelessWidget {
   const CalendarHeader({
@@ -26,16 +27,20 @@ class CalendarHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final locale = context.localeCode;
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Calendar', style: AppTypography.displayLgMobile),
+            Text(l10n.calendarTitle, style: AppTypography.displayLgMobile),
             const SizedBox(height: AppSpacing.xs),
             Text(
-              DateTimeUtils.formatMonthYear(year, month),
+              DateTimeUtils.formatMonthYear(year, month, locale),
               style: AppTypography.bodySm,
             ),
           ],
@@ -54,7 +59,7 @@ class CalendarHeader extends StatelessWidget {
                     vertical: AppSpacing.xs + 2,
                   ),
                   child: Text(
-                    'Today',
+                    l10n.todayButton,
                     style: AppTypography.labelMd.copyWith(
                       color: AppColors.deepNavy,
                     ),
@@ -64,16 +69,20 @@ class CalendarHeader extends StatelessWidget {
             ),
             const SizedBox(width: AppSpacing.sm),
             AppIconButton(
-              icon: Icons.chevron_left_rounded,
-              semanticLabel: 'Previous month',
+              icon: isRtl
+                  ? Icons.chevron_right_rounded
+                  : Icons.chevron_left_rounded,
+              semanticLabel: l10n.previousMonthSemantic,
               size: AppDimensions.compactIconButtonSize,
               iconSize: 18,
               onPressed: onPreviousMonth,
             ),
             const SizedBox(width: AppSpacing.sm),
             AppIconButton(
-              icon: Icons.chevron_right_rounded,
-              semanticLabel: 'Next month',
+              icon: isRtl
+                  ? Icons.chevron_left_rounded
+                  : Icons.chevron_right_rounded,
+              semanticLabel: l10n.nextMonthSemantic,
               size: AppDimensions.compactIconButtonSize,
               iconSize: 18,
               onPressed: onNextMonth,

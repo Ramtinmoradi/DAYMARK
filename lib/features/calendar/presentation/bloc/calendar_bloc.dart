@@ -9,9 +9,8 @@ import 'calendar_event.dart';
 import 'calendar_state.dart';
 
 class CalendarBloc extends Bloc<CalendarEvent, CalendarState> {
-  CalendarBloc({
-    required this._getTasksForCalendarMonth,
-  })  : super(const CalendarInitial()) {
+  CalendarBloc({required this._getTasksForCalendarMonth})
+    : super(const CalendarInitial()) {
     on<CalendarInitialized>(_onInitialized);
     on<CalendarDateSelected>(_onDateSelected);
     on<CalendarPreviousMonthRequested>(_onPreviousMonth);

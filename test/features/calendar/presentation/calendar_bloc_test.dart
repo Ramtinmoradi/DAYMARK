@@ -32,8 +32,9 @@ void main() {
     'synchronizes selectedDate when navigating to next month with fewer days',
     build: () {
       when(() => getMonth(any())).thenAnswer((invocation) async {
-        final params = invocation.positionalArguments.first
-            as GetTasksForCalendarMonthParams;
+        final params =
+            invocation.positionalArguments.first
+                as GetTasksForCalendarMonthParams;
         return Success(
           CalendarMonthData(
             year: params.year,
@@ -54,10 +55,16 @@ void main() {
     },
     expect: () => [
       const CalendarLoading(),
-      isA<CalendarLoaded>()
-          .having((s) => s.data.selectedDate, 'jan31', DateTime(2026, 1, 31)),
-      isA<CalendarLoaded>()
-          .having((s) => s.data.selectedDate, 'feb28', DateTime(2026, 2, 28)),
+      isA<CalendarLoaded>().having(
+        (s) => s.data.selectedDate,
+        'jan31',
+        DateTime(2026, 1, 31),
+      ),
+      isA<CalendarLoaded>().having(
+        (s) => s.data.selectedDate,
+        'feb28',
+        DateTime(2026, 2, 28),
+      ),
     ],
   );
 }
