@@ -1,0 +1,418 @@
+{
+  "@@locale": "en",
+  "appTitle": "DAYMARK",
+  "navToday": "Today",
+  "navTasks": "Tasks",
+  "navProjects": "Projects",
+  "navCalendar": "Calendar",
+  "welcomeTitle": "Welcome to DAYMARK",
+  "welcomeSubtitle": "What should we call you?",
+  "yourNameLabel": "Your name",
+  "enterYourNameHint": "Enter your name",
+  "continueAction": "Continue",
+  "skipForNow": "Skip for now",
+  "profileTitle": "Profile",
+  "displayNameLabel": "Display Name",
+  "noNameSet": "No name set",
+  "saveAction": "Save",
+  "nameSavedToast": "Name saved",
+  "languageSectionTitle": "Language",
+  "languageEnglish": "English",
+  "languagePersian": "فارسی",
+  "languageSavedToast": "Language updated",
+  "openProfileSemantic": "Open profile",
+  "profileSemantic": "Profile",
+  "goBackSemantic": "Go back",
+  "validationNameRequired": "Please enter your name.",
+  "greetingMorning": "Good morning, {name}",
+  "@greetingMorning": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dailyProductivity": "Daily Productivity",
+  "tasksDoneSummary": "{done} of {total} tasks done",
+  "@tasksDoneSummary": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "remainingToday": "{count} remaining today",
+  "@remainingToday": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "nextTaskTime": "Next: {time}",
+  "@nextTaskTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "allClear": "All clear",
+  "noTasks": "No tasks",
+  "allTodayCompleteTitle": "All today's tasks complete",
+  "allTodayCompleteSubtitle": "You have finished everything scheduled for today.",
+  "todaysTasks": "Today's Tasks",
+  "seeAll": "See all",
+  "noTasksTodayTitle": "No tasks scheduled for today",
+  "noTasksTodayMessage": "Add a task to plan your daily focus.",
+  "createTask": "Create Task",
+  "upcomingDeadlines": "Upcoming Deadlines",
+  "next7Days": "Next 7 days",
+  "noUpcomingDeadlines": "No upcoming deadlines in the next 7 days.",
+  "notificationsTitle": "Notifications",
+  "notificationsSemantic": "Notifications",
+  "markAllRead": "Mark all read",
+  "notificationsAllCaughtUp": "All caught up. No pending alerts.",
+  "quickCreateTaskSemantic": "Quick create task",
+  "todayWithTime": "Today · {time}",
+  "@todayWithTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "allTasksTitle": "All Tasks",
+  "loadingTasks": "Loading tasks...",
+  "activeCompletedSubtitle": "{active} active · {completed} completed",
+  "@activeCompletedSubtitle": {
+    "placeholders": {
+      "active": {
+        "type": "String"
+      },
+      "completed": {
+        "type": "String"
+      }
+    }
+  },
+  "searchTasksHint": "Search title, project, date, or priority...",
+  "clearSearchSemantic": "Clear search",
+  "filterAllCount": "All ({count})",
+  "@filterAllCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "filterUpcomingCount": "Upcoming ({count})",
+  "@filterUpcomingCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "filterCompletedCount": "Completed ({count})",
+  "@filterCompletedCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "sortDueDate": "Due Date",
+  "sortPriority": "Priority",
+  "overdueGroup": "Overdue",
+  "todayGroup": "Today · {date}",
+  "@todayGroup": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "tomorrowGroup": "Tomorrow · {date}",
+  "@tomorrowGroup": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "priorityGroup": "{priority} Priority",
+  "@priorityGroup": {
+    "placeholders": {
+      "priority": {
+        "type": "String"
+      }
+    }
+  },
+  "taskCountLabel": "{count, plural, =1{1 task} other{{count} tasks}}",
+  "@taskCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noTasksMatchQuery": "No tasks match \"{query}\"",
+  "@noTasksMatchQuery": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "tryAnotherKeyword": "Try another keyword or clear the search bar.",
+  "noUpcomingTasksTitle": "No upcoming tasks",
+  "noUpcomingTasksDesc": "All scheduled tasks are completed or in the past.",
+  "noCompletedTasksTitle": "No completed tasks yet",
+  "noCompletedTasksDesc": "Check off a task to see it archived here.",
+  "noTasksYetTitle": "No tasks yet",
+  "noTasksYetDesc": "Create your first task to get started.",
+  "clearFilters": "Clear filters",
+  "createNewTaskSemantic": "Create new task",
+  "taskDetailsTitle": "Task Details",
+  "moreOptionsTooltip": "More task options",
+  "editTask": "Edit Task",
+  "duplicateTask": "Duplicate Task",
+  "deleteTask": "Delete Task",
+  "taskNotFoundTitle": "Task Not Found",
+  "taskNotFoundMessage": "The requested task could not be found or may have been deleted.",
+  "returnToAllTasks": "Return to All Tasks",
+  "noDescriptionProvided": "No description provided.",
+  "dueDateLabel": "Due Date",
+  "dueTimeLabel": "Due Time",
+  "reminderLabel": "Reminder",
+  "reminderMinutesBefore": "{minutes} min before",
+  "@reminderMinutesBefore": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderHourBefore": "1 hour before",
+  "reminderOff": "Off",
+  "updatedDate": "Updated {date}",
+  "@updatedDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "createdDate": "Created {date}",
+  "@createdDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "subtasksTitle": "Subtasks",
+  "noSubtasks": "No subtasks",
+  "subtasksProgress": "{done} of {total} · {pct}%",
+  "@subtasksProgress": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "noSubtasksMessage": "No subtasks yet. Add one below to break down this task.",
+  "addSubtaskHint": "Add a subtask...",
+  "addSubtaskAction": "Add Subtask",
+  "removeSubtaskTooltip": "Remove subtask",
+  "markTaskComplete": "Mark Task Complete",
+  "restoreCompletedTask": "Restore Completed Task",
+  "deleteTaskConfirmTitle": "Delete this task?",
+  "deleteTaskConfirmMessage": "This action cannot be undone. All subtasks will also be removed.",
+  "cancelAction": "Cancel",
+  "closeEditModalTooltip": "Close edit modal",
+  "titleLabel": "Title",
+  "descriptionLabel": "Description",
+  "projectLabel": "Project",
+  "priorityLabel": "Priority",
+  "saveChanges": "Save Changes",
+  "unassignedLabel": "Unassigned",
+  "createNewTaskTitle": "Create New Task",
+  "cancelAndGoBackSemantic": "Cancel and go back",
+  "taskTitleLabel": "Task title",
+  "taskTitleHint": "e.g. Prepare Q1 hiring plan",
+  "descriptionOptionalLabel": "Description (optional)",
+  "descriptionHint": "Add context, links, or deliverables...",
+  "reminderPreferenceTitle": "Reminder Preference",
+  "reminderMinutesBeforeDue": "{minutes} min before due time",
+  "@reminderMinutesBeforeDue": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "remindersOff": "Reminders off",
+  "reminder15Min": "15 min",
+  "reminder30Min": "30 min",
+  "reminder1Hour": "1 hour",
+  "savingTask": "Saving task...",
+  "taskSaved": "Task saved.",
+  "viewTask": "View Task",
+  "discardTaskTitle": "Discard unsaved task?",
+  "discardTaskMessage": "Your entered task details have not been saved yet.",
+  "discardAction": "Discard",
+  "keepEditingAction": "Keep Editing",
+  "projectsTitle": "Projects",
+  "activeWorkspaces": "{count} active workspaces",
+  "@activeWorkspaces": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "createProjectSemantic": "Create project",
+  "totalTasksLabel": "Total Tasks",
+  "completedLabel": "Completed",
+  "progressLabel": "Progress",
+  "allLabel": "All",
+  "noProjectsYetTitle": "No projects yet",
+  "noProjectsCategoryTitle": "No projects in this category",
+  "noProjectsMessage": "Create a new project to organize your upcoming tasks.",
+  "createProjectAction": "Create Project",
+  "tasksCompletedCount": "{done} / {total} tasks completed",
+  "@tasksCompletedCount": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "dueDateShort": "Due {date}",
+  "@dueDateShort": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dueTbd": "Due TBD",
+  "newProjectTitle": "New Project",
+  "editProjectTitle": "Edit Project",
+  "projectNameLabel": "Project Name",
+  "projectNameHint": "e.g. Q1 Marketing Launch",
+  "categoryLabel": "Category",
+  "targetDateLabel": "Target Date",
+  "saveProjectAction": "Save Project",
+  "closeModalTooltip": "Close modal",
+  "closeProjectDetailsTooltip": "Close project details",
+  "noTasksInProject": "No tasks in this project yet.",
+  "editProjectAction": "Edit Project",
+  "deleteProjectAction": "Delete Project",
+  "deleteProjectConfirmTitle": "Delete this project?",
+  "deleteProjectConfirmWithTasks": "{count, plural, =1{1 task is assigned to this project. Deleting it will move that task to Unassigned.} other{{count} tasks are assigned to this project. Deleting it will move those tasks to Unassigned.}}",
+  "@deleteProjectConfirmWithTasks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteProjectConfirmEmpty": "No tasks are assigned to this project. This action cannot be undone.",
+  "calendarTitle": "Calendar",
+  "todayButton": "Today",
+  "previousMonthSemantic": "Previous month",
+  "nextMonthSemantic": "Next month",
+  "scheduledCount": "{count} scheduled",
+  "@scheduledCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "noTasksScheduledFor": "No tasks scheduled for {date}",
+  "@noTasksScheduledFor": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "noTasksScheduledDesc": "Schedule a task to plan work for this date.",
+  "scheduleTaskAction": "Schedule a task",
+  "daySemantic": "Day {day}",
+  "@daySemantic": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "weekdaySunShort": "S",
+  "weekdayMonShort": "M",
+  "weekdayTueShort": "T",
+  "weekdayWedShort": "W",
+  "weekdayThuShort": "T",
+  "weekdayFriShort": "F",
+  "weekdaySatShort": "S",
+  "priorityHigh": "High",
+  "priorityMedium": "Medium",
+  "priorityLow": "Low",
+  "statusDone": "Done",
+  "statusCompleted": "Completed",
+  "statusInProgress": "In Progress",
+  "statusOverdue": "Overdue",
+  "statusActive": "Active",
+  "categoryProduct": "Product",
+  "categoryClient": "Client",
+  "categoryInternal": "Internal",
+  "toggleTaskSemantic": "Toggle {title}",
+  "@toggleTaskSemantic": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "taskMarkedComplete": "Task marked complete",
+  "taskRestoredActive": "Task restored to active",
+  "taskUpdated": "Task updated",
+  "taskDuplicated": "Task duplicated",
+  "subtaskAdded": "Subtask added",
+  "projectCreated": "Project created",
+  "projectUpdated": "Project updated",
+  "projectDeleted": "Project deleted. Tasks moved to Unassigned.",
+  "pageNotFoundTitle": "Page Not Found",
+  "pageNotFoundMessage": "The requested route \"{uri}\" does not exist.",
+  "@pageNotFoundMessage": {
+    "placeholders": {
+      "uri": {
+        "type": "String"
+      }
+    }
+  },
+  "goToToday": "Go to Today",
+  "storageUnavailableTitle": "Storage Unavailable",
+  "storageUnavailableMessage": "DAYMARK could not initialize local storage. Details: {details}",
+  "@storageUnavailableMessage": {
+    "placeholders": {
+      "details": {
+        "type": "String"
+      }
+    }
+  }
+}

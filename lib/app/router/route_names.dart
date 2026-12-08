@@ -1,4 +1,6 @@
 abstract final class RouteNames {
+  static const String welcome = 'welcome';
+  static const String profile = 'profile';
   static const String today = 'today';
   static const String tasks = 'tasks';
   static const String projects = 'projects';
@@ -8,6 +10,8 @@ abstract final class RouteNames {
 }
 
 abstract final class RoutePaths {
+  static const String welcome = '/welcome';
+  static const String profile = '/profile';
   static const String today = '/today';
   static const String tasks = '/tasks';
   static const String projects = '/projects';

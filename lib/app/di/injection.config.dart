@@ -1,6 +1,5 @@
 import 'package:get_it/get_it.dart';
 
-import '../../core/network/network_info.dart';
 import '../../core/storage/local_storage.dart';
 import '../../features/calendar/domain/usecases/get_tasks_for_calendar_date.dart';
 import '../../features/calendar/domain/usecases/get_tasks_for_calendar_month.dart';
@@ -12,6 +11,14 @@ import '../../features/dashboard/domain/usecases/get_dashboard_summary.dart';
 import '../../features/dashboard/domain/usecases/get_upcoming_deadlines.dart';
 import '../../features/dashboard/domain/usecases/mark_notifications_read.dart';
 import '../../features/dashboard/presentation/bloc/dashboard_bloc.dart';
+import '../../features/profile/data/datasources/profile_local_datasource.dart';
+import '../../features/profile/data/repositories/profile_repository_impl.dart';
+import '../../features/profile/domain/repositories/profile_repository.dart';
+import '../../features/profile/domain/usecases/get_user_profile.dart';
+import '../../features/profile/domain/usecases/save_app_language.dart';
+import '../../features/profile/domain/usecases/save_user_display_name.dart';
+import '../../features/profile/domain/usecases/skip_profile_onboarding.dart';
+import '../../features/profile/presentation/bloc/profile_bloc.dart';
 import '../../features/projects/data/datasources/project_local_datasource.dart';
 import '../../features/projects/data/datasources/project_local_datasource_impl.dart';
 import '../../features/projects/data/repositories/project_repository_impl.dart';
@@ -43,10 +50,10 @@ import '../../features/tasks/domain/usecases/update_task.dart';
 import '../../features/tasks/presentation/bloc/create_task/create_task_bloc.dart';
 import '../../features/tasks/presentation/bloc/task_detail/task_detail_bloc.dart';
 import '../../features/tasks/presentation/bloc/task_list/task_list_bloc.dart';
+import '../locale/app_locale_cubit.dart';
 
 Future<void> initGetItDependencies(GetIt sl) async {
-  // Core
-  sl.registerLazySingleton<NetworkInfo>(() => const LocalOnlyNetworkInfo());
+  // Core (100% offline local storage)
   final localStorage = HiveLocalStorageImpl();
   await localStorage.init();
   sl.registerSingleton<LocalStorage>(localStorage);
@@ -61,6 +68,9 @@ Future<void> initGetItDependencies(GetIt sl) async {
   sl.registerLazySingleton<DashboardPreferencesDataSource>(
     () => DashboardPreferencesDataSourceImpl(sl<LocalStorage>()),
   );
+  sl.registerLazySingleton<ProfileLocalDataSource>(
+    () => ProfileLocalDataSourceImpl(sl<LocalStorage>()),
+  );
 
   // Repositories
   sl.registerLazySingleton<TaskRepository>(
@@ -71,6 +81,9 @@ Future<void> initGetItDependencies(GetIt sl) async {
   );
   sl.registerLazySingleton<DashboardRepository>(
     () => DashboardRepositoryImpl(sl<DashboardPreferencesDataSource>()),
+  );
+  sl.registerLazySingleton<ProfileRepository>(
+    () => ProfileRepositoryImpl(sl<ProfileLocalDataSource>()),
   );
 
   // Task UseCases
@@ -102,33 +115,43 @@ Future<void> initGetItDependencies(GetIt sl) async {
     () => GetProjectDetails(sl<ProjectRepository>(), sl<TaskRepository>()),
   );
 
+  // Profile UseCases
+  sl.registerLazySingleton(() => GetUserProfile(sl<ProfileRepository>()));
+  sl.registerLazySingleton(() => SaveUserDisplayName(sl<ProfileRepository>()));
+  sl.registerLazySingleton(
+    () => SkipProfileOnboarding(sl<ProfileRepository>()),
+  );
+  sl.registerLazySingleton(() => SaveAppLanguage(sl<ProfileRepository>()));
+
   // Dashboard UseCases
   sl.registerLazySingleton(
     () => GetDashboardSummary(
       sl<TaskRepository>(),
       sl<ProjectRepository>(),
       sl<DashboardRepository>(),
+      sl<ProfileRepository>(),
     ),
   );
-  sl.registerLazySingleton(
-    () => GetUpcomingDeadlines(sl<TaskRepository>()),
-  );
+  sl.registerLazySingleton(() => GetUpcomingDeadlines(sl<TaskRepository>()));
   sl.registerLazySingleton(
     () => MarkNotificationsRead(sl<DashboardRepository>()),
   );
 
   // Calendar UseCases
   sl.registerLazySingleton(
-    () => GetTasksForCalendarMonth(
-      sl<TaskRepository>(),
-      sl<ProjectRepository>(),
+    () =>
+        GetTasksForCalendarMonth(sl<TaskRepository>(), sl<ProjectRepository>()),
+  );
+  sl.registerLazySingleton(() => GetTasksForCalendarDate(sl<TaskRepository>()));
+
+  // BLoCs & Cubits
+  sl.registerFactoryParam<AppLocaleCubit, String?, void>(
+    (initialLanguageCode, _) => AppLocaleCubit(
+      getUserProfile: sl<GetUserProfile>(),
+      saveAppLanguage: sl<SaveAppLanguage>(),
+      initialLanguageCode: initialLanguageCode,
     ),
   );
-  sl.registerLazySingleton(
-    () => GetTasksForCalendarDate(sl<TaskRepository>()),
-  );
-
-  // BLoCs
   sl.registerFactory(
     () => DashboardBloc(
       getDashboardSummary: sl<GetDashboardSummary>(),
@@ -175,8 +198,14 @@ Future<void> initGetItDependencies(GetIt sl) async {
     ),
   );
   sl.registerFactory(
-    () => CalendarBloc(
-      getTasksForCalendarMonth: sl<GetTasksForCalendarMonth>(),
+    () =>
+        CalendarBloc(getTasksForCalendarMonth: sl<GetTasksForCalendarMonth>()),
+  );
+  sl.registerFactory(
+    () => ProfileBloc(
+      getUserProfile: sl<GetUserProfile>(),
+      saveUserDisplayName: sl<SaveUserDisplayName>(),
+      skipProfileOnboarding: sl<SkipProfileOnboarding>(),
     ),
   );
 }
