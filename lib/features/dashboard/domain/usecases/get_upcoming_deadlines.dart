@@ -34,21 +34,22 @@ class GetUpcomingDeadlines
     return result.fold(
       onFailure: ResultFailure.new,
       onSuccess: (tasks) {
-        final today =
-            DateTimeUtils.dateOnly(params.referenceDate ?? DateTime.now());
+        final today = DateTimeUtils.dateOnly(
+          params.referenceDate ?? DateTime.now(),
+        );
         final limit = DateTimeUtils.addDays(today, params.daysAhead);
-        final upcoming = tasks.where((t) {
-          if (t.isCompleted) return false;
-          final d = DateTimeUtils.dateOnly(t.dueDate);
-          return d.isAfter(today) && !d.isAfter(limit);
-        }).toList()
-          ..sort((a, b) {
-            final keyA =
-                '${DateTimeUtils.toIsoDate(a.dueDate)}T${DateTimeUtils.to24Hour(a.dueTime)}';
-            final keyB =
-                '${DateTimeUtils.toIsoDate(b.dueDate)}T${DateTimeUtils.to24Hour(b.dueTime)}';
-            return keyA.compareTo(keyB);
-          });
+        final upcoming =
+            tasks.where((t) {
+              if (t.isCompleted) return false;
+              final d = DateTimeUtils.dateOnly(t.dueDate);
+              return d.isAfter(today) && !d.isAfter(limit);
+            }).toList()..sort((a, b) {
+              final keyA =
+                  '${DateTimeUtils.toIsoDate(a.dueDate)}T${DateTimeUtils.to24Hour(a.dueTime)}';
+              final keyB =
+                  '${DateTimeUtils.toIsoDate(b.dueDate)}T${DateTimeUtils.to24Hour(b.dueTime)}';
+              return keyA.compareTo(keyB);
+            });
         return Success(upcoming);
       },
     );

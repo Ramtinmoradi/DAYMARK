@@ -8,6 +8,7 @@ import 'package:daymark/features/dashboard/presentation/pages/today_dashboard_pa
 import 'package:daymark/features/tasks/domain/entities/task.dart';
 import 'package:daymark/features/tasks/domain/enums/task_priority.dart';
 import 'package:daymark/features/tasks/domain/enums/task_status.dart';
+import 'package:daymark/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,7 +26,7 @@ void main() {
   });
 
   testWidgets(
-    'TodayDashboardPage renders productivity metrics, tasks, deadlines, and toggles task',
+    'TodayDashboardPage displays saved displayName greeting and toggles task',
     (tester) async {
       final bloc = MockDashboardBloc();
       final today = DateTime(2026, 12, 5);
@@ -92,6 +93,7 @@ void main() {
               'p1': 'Product Strategy',
               'p2': 'Annual Security Audit',
             },
+            displayName: 'Ramtin',
           ),
         ),
       );
@@ -99,6 +101,9 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.lightTheme,
+          locale: const Locale('en'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
           home: BlocProvider<DashboardBloc>.value(
             value: bloc,
             child: const TodayDashboardPage(),
@@ -106,6 +111,7 @@ void main() {
         ),
       );
 
+      expect(find.text('Good morning, Ramtin'), findsOneWidget);
       expect(find.text('1 of 2 tasks done'), findsOneWidget);
       expect(find.text('50%'), findsOneWidget);
       expect(find.text('Next: 4:00 PM'), findsOneWidget);
@@ -122,6 +128,49 @@ void main() {
           const DashboardTaskToggled(taskId: 't1', isCompleted: true),
         ),
       ).called(1);
+    },
+  );
+
+  testWidgets(
+    'TodayDashboardPage displays generic Welcome to DAYMARK when no displayName exists',
+    (tester) async {
+      final bloc = MockDashboardBloc();
+      final today = DateTime(2026, 12, 5);
+
+      when(() => bloc.state).thenReturn(
+        DashboardLoaded(
+          summary: DashboardSummary(
+            referenceDate: today,
+            todayTasks: const [],
+            completedCount: 0,
+            totalCount: 0,
+            progressPercent: 0,
+            remainingCount: 0,
+            nextActiveTask: null,
+            upcomingDeadlines: const [],
+            urgentNotifications: const [],
+            notificationsRead: false,
+            projectNamesById: const {},
+            displayName: null,
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          locale: const Locale('en'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: BlocProvider<DashboardBloc>.value(
+            value: bloc,
+            child: const TodayDashboardPage(),
+          ),
+        ),
+      );
+
+      expect(find.text('Welcome to DAYMARK'), findsOneWidget);
+      expect(find.text('0 of 0 tasks done'), findsOneWidget);
     },
   );
 }

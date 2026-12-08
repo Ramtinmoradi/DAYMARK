@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/route_names.dart';
-import '../../../../core/constants/app_constants.dart';
 import '../../../../core/design_system/theme/app_colors.dart';
 import '../../../../core/design_system/theme/app_typography.dart';
 import '../../../../core/design_system/tokens/app_dimensions.dart';
@@ -51,15 +50,33 @@ class _TodayDashboardPageState extends State<TodayDashboardPage> {
     }
   }
 
+  Future<void> _openProfile(BuildContext context) async {
+    await context.push(RoutePaths.profile);
+    if (context.mounted) {
+      context.read<DashboardBloc>().add(const DashboardLoadedEvent());
+    }
+  }
+
+  String _greetingText(BuildContext context, DashboardState state) {
+    final l10n = context.l10n;
+    if (state is DashboardLoaded) {
+      final name = state.summary.displayName?.trim();
+      if (name != null && name.isNotEmpty) {
+        return l10n.greetingMorning(name);
+      }
+    }
+    return l10n.welcomeTitle;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final locale = context.localeCode;
     final today = DateTimeUtils.today();
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      floatingActionButton: AppFab(
-        onPressed: () => _openCreateTask(context),
-      ),
+      floatingActionButton: AppFab(onPressed: () => _openCreateTask(context)),
       body: SafeArea(
         bottom: false,
         child: BlocConsumer<DashboardBloc, DashboardState>(
@@ -69,7 +86,8 @@ class _TodayDashboardPageState extends State<TodayDashboardPage> {
             }
           },
           builder: (context, state) {
-            final showDot = state is DashboardLoaded &&
+            final showDot =
+                state is DashboardLoaded &&
                 !state.summary.notificationsRead &&
                 state.summary.urgentNotifications.isNotEmpty;
 
@@ -89,34 +107,64 @@ class _TodayDashboardPageState extends State<TodayDashboardPage> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    DateTimeUtils.formatHeaderDate(today)
-                                        .toUpperCase(),
-                                    style: AppTypography.labelMd.copyWith(
-                                      color: AppColors.onSurfaceVariant,
-                                      letterSpacing: 0.8,
+                              child: Semantics(
+                                button: true,
+                                label: l10n.openProfileSemantic,
+                                child: InkWell(
+                                  onTap: () => _openProfile(context),
+                                  borderRadius: AppRadius.defaultAll,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: AppSpacing.xs,
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          DateTimeUtils.formatHeaderDate(
+                                            today,
+                                            locale,
+                                          ).toUpperCase(),
+                                          style: AppTypography.labelMd.copyWith(
+                                            color: AppColors.onSurfaceVariant,
+                                            letterSpacing: locale == 'fa'
+                                                ? 0
+                                                : 0.8,
+                                          ),
+                                        ),
+                                        const SizedBox(height: AppSpacing.xs),
+                                        Text(
+                                          _greetingText(context, state),
+                                          style: AppTypography.displayLgMobile,
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                  const SizedBox(height: AppSpacing.xs),
-                                  const Text(
-                                    'Good morning, ${AppConstants.userGreetingName}',
-                                    style: AppTypography.displayLgMobile,
-                                  ),
-                                ],
+                                ),
                               ),
                             ),
-                            AppIconButton(
-                              icon: Icons.notifications_outlined,
-                              semanticLabel: 'Notifications',
-                              showBadgeDot: showDot,
-                              onPressed: () {
-                                setState(() {
-                                  _showNotifications = !_showNotifications;
-                                });
-                              },
+                            const SizedBox(width: AppSpacing.sm),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                AppIconButton(
+                                  icon: Icons.person_outline_rounded,
+                                  semanticLabel: l10n.profileSemantic,
+                                  onPressed: () => _openProfile(context),
+                                ),
+                                const SizedBox(width: AppSpacing.sm),
+                                AppIconButton(
+                                  icon: Icons.notifications_outlined,
+                                  semanticLabel: l10n.notificationsSemantic,
+                                  showBadgeDot: showDot,
+                                  onPressed: () {
+                                    setState(() {
+                                      _showNotifications = !_showNotifications;
+                                    });
+                                  },
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -160,20 +208,20 @@ class _TodayDashboardPageState extends State<TodayDashboardPage> {
                             ),
                             if (state.summary.isAllTodayComplete) ...[
                               const SizedBox(height: AppSpacing.xxl),
-                              _buildCompletedDayBanner(),
+                              _buildCompletedDayBanner(context),
                             ],
                             const SizedBox(height: AppSpacing.xxl),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text(
-                                  "Today's Tasks",
+                                Text(
+                                  l10n.todaysTasks,
                                   style: AppTypography.titleLg,
                                 ),
                                 GestureDetector(
                                   onTap: () => context.go(RoutePaths.tasks),
                                   child: Text(
-                                    'See all',
+                                    l10n.seeAll,
                                     style: AppTypography.labelMd.copyWith(
                                       color: AppColors.primaryNavy,
                                     ),
@@ -185,18 +233,18 @@ class _TodayDashboardPageState extends State<TodayDashboardPage> {
                             if (state.summary.todayTasks.isEmpty)
                               AppEmptyState(
                                 icon: Icons.event_available_outlined,
-                                title: 'No tasks scheduled for today',
-                                message: 'Add a task to plan your daily focus.',
-                                actionLabel: 'Create Task',
+                                title: l10n.noTasksTodayTitle,
+                                message: l10n.noTasksTodayMessage,
+                                actionLabel: l10n.createTask,
                                 onAction: () => _openCreateTask(context),
                               )
                             else
                               ...state.summary.todayTasks.map((task) {
                                 final projectName = task.projectId != null
-                                    ? (state.summary.projectNamesById[
-                                            task.projectId!] ??
-                                        AppConstants.unassignedProjectLabel)
-                                    : AppConstants.unassignedProjectLabel;
+                                    ? (state.summary.projectNamesById[task
+                                              .projectId!] ??
+                                          l10n.unassignedLabel)
+                                    : l10n.unassignedLabel;
                                 return Padding(
                                   padding: const EdgeInsets.only(
                                     bottom: AppSpacing.md,
@@ -206,11 +254,11 @@ class _TodayDashboardPageState extends State<TodayDashboardPage> {
                                     projectName: projectName,
                                     onToggle: (isDone) {
                                       context.read<DashboardBloc>().add(
-                                            DashboardTaskToggled(
-                                              taskId: task.id,
-                                              isCompleted: isDone,
-                                            ),
-                                          );
+                                        DashboardTaskToggled(
+                                          taskId: task.id,
+                                          isCompleted: isDone,
+                                        ),
+                                      );
                                     },
                                     onTap: () =>
                                         _openTaskDetails(context, task.id),
@@ -221,12 +269,12 @@ class _TodayDashboardPageState extends State<TodayDashboardPage> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text(
-                                  'Upcoming Deadlines',
+                                Text(
+                                  l10n.upcomingDeadlines,
                                   style: AppTypography.titleLg,
                                 ),
                                 Text(
-                                  'Next 7 days',
+                                  l10n.next7Days,
                                   style: AppTypography.labelMd.copyWith(
                                     color: AppColors.onSurfaceVariant,
                                   ),
@@ -243,8 +291,8 @@ class _TodayDashboardPageState extends State<TodayDashboardPage> {
                                   borderRadius: AppRadius.lgAll,
                                   border: Border.all(color: AppColors.border),
                                 ),
-                                child: const Text(
-                                  'No upcoming deadlines in the next 7 days.',
+                                child: Text(
+                                  l10n.noUpcomingDeadlines,
                                   textAlign: TextAlign.center,
                                   style: AppTypography.bodySm,
                                 ),
@@ -252,10 +300,10 @@ class _TodayDashboardPageState extends State<TodayDashboardPage> {
                             else
                               ...state.summary.upcomingDeadlines.map((task) {
                                 final projectName = task.projectId != null
-                                    ? (state.summary.projectNamesById[
-                                            task.projectId!] ??
-                                        AppConstants.unassignedProjectLabel)
-                                    : AppConstants.unassignedProjectLabel;
+                                    ? (state.summary.projectNamesById[task
+                                              .projectId!] ??
+                                          l10n.unassignedLabel)
+                                    : l10n.unassignedLabel;
                                 return Padding(
                                   padding: const EdgeInsets.only(
                                     bottom: AppSpacing.md,
@@ -280,9 +328,9 @@ class _TodayDashboardPageState extends State<TodayDashboardPage> {
                       behavior: HitTestBehavior.translucent,
                       child: Stack(
                         children: [
-                          Positioned(
+                          PositionedDirectional(
                             top: 84,
-                            right: AppSpacing.xl,
+                            end: AppSpacing.xl,
                             child: GestureDetector(
                               onTap: () {},
                               child: NotificationsPopover(
@@ -291,8 +339,8 @@ class _TodayDashboardPageState extends State<TodayDashboardPage> {
                                 onMarkAllRead: () {
                                   setState(() => _showNotifications = false);
                                   context.read<DashboardBloc>().add(
-                                        const DashboardNotificationsMarkedRead(),
-                                      );
+                                    const DashboardNotificationsMarkedRead(),
+                                  );
                                 },
                                 onSelectTask: (task) {
                                   setState(() => _showNotifications = false);
@@ -313,7 +361,8 @@ class _TodayDashboardPageState extends State<TodayDashboardPage> {
     );
   }
 
-  Widget _buildCompletedDayBanner() {
+  Widget _buildCompletedDayBanner(BuildContext context) {
+    final l10n = context.l10n;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -335,14 +384,14 @@ class _TodayDashboardPageState extends State<TodayDashboardPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  "All today's tasks complete",
+                  l10n.allTodayCompleteTitle,
                   style: AppTypography.titleMd.copyWith(
                     color: AppColors.success,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  'You have finished everything scheduled for today.',
+                  l10n.allTodayCompleteSubtitle,
                   style: AppTypography.bodySm.copyWith(
                     color: AppColors.mainText,
                   ),

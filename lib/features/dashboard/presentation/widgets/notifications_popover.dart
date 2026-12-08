@@ -5,7 +5,9 @@ import '../../../../core/design_system/theme/app_typography.dart';
 import '../../../../core/design_system/tokens/app_radius.dart';
 import '../../../../core/design_system/tokens/app_spacing.dart';
 import '../../../../core/utils/date_time_utils.dart';
+import '../../../../shared/extensions/context_extensions.dart';
 import '../../../tasks/domain/entities/task.dart';
+import '../../../tasks/domain/enums/task_priority.dart';
 
 class NotificationsPopover extends StatelessWidget {
   const NotificationsPopover({
@@ -23,6 +25,9 @@ class NotificationsPopover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final locale = context.localeCode;
+
     return Container(
       width: 288,
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -46,7 +51,7 @@ class NotificationsPopover extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Notifications',
+                l10n.notificationsTitle,
                 style: AppTypography.titleMd.copyWith(
                   fontFamily: AppTypography.headingFamily,
                   color: AppColors.deepNavy,
@@ -55,7 +60,7 @@ class NotificationsPopover extends StatelessWidget {
               GestureDetector(
                 onTap: onMarkAllRead,
                 child: Text(
-                  'Mark all read',
+                  l10n.markAllRead,
                   style: AppTypography.labelMd.copyWith(
                     color: AppColors.primaryNavy,
                   ),
@@ -67,10 +72,7 @@ class NotificationsPopover extends StatelessWidget {
           const Divider(color: AppColors.border),
           const SizedBox(height: AppSpacing.sm),
           if (urgentTasks.isEmpty)
-            const Text(
-              'All caught up. No pending alerts.',
-              style: AppTypography.bodySm,
-            )
+            Text(l10n.notificationsAllCaughtUp, style: AppTypography.bodySm)
           else
             ...List.generate(urgentTasks.length, (index) {
               final task = urgentTasks[index];
@@ -78,9 +80,18 @@ class NotificationsPopover extends StatelessWidget {
                 task.dueDate,
                 referenceDate,
               );
+              final timeText = DateTimeUtils.formatDisplayTime(
+                task.dueTime,
+                locale,
+              );
               final label = isToday
-                  ? 'Today · ${task.dueTime}'
-                  : '${DateTimeUtils.formatShortDate(task.dueDate)} · ${task.dueTime}';
+                  ? l10n.todayWithTime(timeText)
+                  : '${DateTimeUtils.formatShortDate(task.dueDate, locale)} · $timeText';
+              final priorityLabel = switch (task.priority) {
+                TaskPriority.high => l10n.priorityHigh,
+                TaskPriority.medium => l10n.priorityMedium,
+                TaskPriority.low => l10n.priorityLow,
+              };
 
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -104,7 +115,7 @@ class NotificationsPopover extends StatelessWidget {
                         ),
                         const SizedBox(height: AppSpacing.xs),
                         Text(
-                          '${task.priority.label} · $label',
+                          '$priorityLabel · $label',
                           style: AppTypography.monoSm.copyWith(
                             color: AppColors.onSoftOrange,
                           ),

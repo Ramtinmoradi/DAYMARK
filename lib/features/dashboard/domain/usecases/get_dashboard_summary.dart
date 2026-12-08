@@ -4,6 +4,7 @@ import '../../../../core/constants/app_constants.dart';
 import '../../../../core/result/result.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../../../../core/utils/date_time_utils.dart';
+import '../../../profile/domain/repositories/profile_repository.dart';
 import '../../../projects/domain/repositories/project_repository.dart';
 import '../../../tasks/domain/repositories/task_repository.dart';
 import '../entities/dashboard_summary.dart';
@@ -24,11 +25,13 @@ class GetDashboardSummary
     this._taskRepository,
     this._projectRepository,
     this._dashboardRepository,
+    this._profileRepository,
   );
 
   final TaskRepository _taskRepository;
   final ProjectRepository _projectRepository;
   final DashboardRepository _dashboardRepository;
+  final ProfileRepository _profileRepository;
 
   @override
   Future<Result<DashboardSummary>> call(
@@ -47,55 +50,63 @@ class GetDashboardSummary
     final notifResult = await _dashboardRepository.areNotificationsRead();
     final notificationsRead = notifResult.valueOrNull ?? false;
 
-    final today = DateTimeUtils.dateOnly(params.referenceDate ?? DateTime.now());
-    final sevenDaysOut =
-        DateTimeUtils.addDays(today, AppConstants.upcomingWindowDays);
+    final profileResult = await _profileRepository.getProfile();
+    final displayName = profileResult.valueOrNull?.displayName;
+
+    final today = DateTimeUtils.dateOnly(
+      params.referenceDate ?? DateTime.now(),
+    );
+    final sevenDaysOut = DateTimeUtils.addDays(
+      today,
+      AppConstants.upcomingWindowDays,
+    );
 
     final tasks = tasksResult.valueOrNull ?? const [];
     final projects = projectsResult.valueOrNull ?? const [];
     final projectNamesById = {for (final p in projects) p.id: p.name};
 
-    final todayTasks = tasks
-        .where((t) => DateTimeUtils.isSameDay(t.dueDate, today))
-        .toList()
-      ..sort(
-        (a, b) => DateTimeUtils.to24Hour(a.dueTime)
-            .compareTo(DateTimeUtils.to24Hour(b.dueTime)),
-      );
+    final todayTasks =
+        tasks.where((t) => DateTimeUtils.isSameDay(t.dueDate, today)).toList()
+          ..sort(
+            (a, b) =>
+                DateTimeUtils.to24Hour(a.dueTime)
+                    .compareTo(DateTimeUtils.to24Hour(b.dueTime)),
+          );
 
     final completedCount = todayTasks.where((t) => t.isCompleted).length;
     final totalCount = todayTasks.length;
-    final progressPercent =
-        totalCount > 0 ? ((completedCount / totalCount) * 100).round() : 0;
+    final progressPercent = totalCount > 0
+        ? ((completedCount / totalCount) * 100).round()
+        : 0;
     final remainingCount = totalCount - completedCount;
 
     final activeToday = todayTasks.where((t) => !t.isCompleted).toList();
     final nextActiveTask = activeToday.isNotEmpty ? activeToday.first : null;
 
-    final upcomingDeadlines = tasks.where((t) {
-      if (t.isCompleted) return false;
-      final d = DateTimeUtils.dateOnly(t.dueDate);
-      return d.isAfter(today) && !d.isAfter(sevenDaysOut);
-    }).toList()
-      ..sort((a, b) {
-        final keyA =
-            '${DateTimeUtils.toIsoDate(a.dueDate)}T${DateTimeUtils.to24Hour(a.dueTime)}';
-        final keyB =
-            '${DateTimeUtils.toIsoDate(b.dueDate)}T${DateTimeUtils.to24Hour(b.dueTime)}';
-        return keyA.compareTo(keyB);
-      });
+    final upcomingDeadlines =
+        tasks.where((t) {
+          if (t.isCompleted) return false;
+          final d = DateTimeUtils.dateOnly(t.dueDate);
+          return d.isAfter(today) && !d.isAfter(sevenDaysOut);
+        }).toList()..sort((a, b) {
+          final keyA =
+              '${DateTimeUtils.toIsoDate(a.dueDate)}T${DateTimeUtils.to24Hour(a.dueTime)}';
+          final keyB =
+              '${DateTimeUtils.toIsoDate(b.dueDate)}T${DateTimeUtils.to24Hour(b.dueTime)}';
+          return keyA.compareTo(keyB);
+        });
 
-    final urgentNotifications = tasks.where((t) {
-      if (t.isCompleted) return false;
-      return !DateTimeUtils.isBeforeDay(t.dueDate, today);
-    }).toList()
-      ..sort((a, b) {
-        final keyA =
-            '${DateTimeUtils.toIsoDate(a.dueDate)}T${DateTimeUtils.to24Hour(a.dueTime)}';
-        final keyB =
-            '${DateTimeUtils.toIsoDate(b.dueDate)}T${DateTimeUtils.to24Hour(b.dueTime)}';
-        return keyA.compareTo(keyB);
-      });
+    final urgentNotifications =
+        tasks.where((t) {
+          if (t.isCompleted) return false;
+          return !DateTimeUtils.isBeforeDay(t.dueDate, today);
+        }).toList()..sort((a, b) {
+          final keyA =
+              '${DateTimeUtils.toIsoDate(a.dueDate)}T${DateTimeUtils.to24Hour(a.dueTime)}';
+          final keyB =
+              '${DateTimeUtils.toIsoDate(b.dueDate)}T${DateTimeUtils.to24Hour(b.dueTime)}';
+          return keyA.compareTo(keyB);
+        });
 
     return Success(
       DashboardSummary(
@@ -110,6 +121,7 @@ class GetDashboardSummary
         urgentNotifications: urgentNotifications.take(2).toList(),
         notificationsRead: notificationsRead,
         projectNamesById: projectNamesById,
+        displayName: displayName,
       ),
     );
   }

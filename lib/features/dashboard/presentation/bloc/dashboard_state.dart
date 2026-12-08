@@ -18,10 +18,7 @@ final class DashboardLoading extends DashboardState {
 }
 
 final class DashboardLoaded extends DashboardState {
-  const DashboardLoaded({
-    required this.summary,
-    this.operationError,
-  });
+  const DashboardLoaded({required this.summary, this.operationError});
 
   final DashboardSummary summary;
   final String? operationError;
@@ -33,8 +30,9 @@ final class DashboardLoaded extends DashboardState {
   }) {
     return DashboardLoaded(
       summary: summary ?? this.summary,
-      operationError:
-          clearOperationError ? null : (operationError ?? this.operationError),
+      operationError: clearOperationError
+          ? null
+          : (operationError ?? this.operationError),
     );
   }
 

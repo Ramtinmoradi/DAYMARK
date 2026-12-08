@@ -15,6 +15,7 @@ class DashboardSummary extends Equatable {
     required this.urgentNotifications,
     required this.notificationsRead,
     required this.projectNamesById,
+    this.displayName,
   });
 
   final DateTime referenceDate;
@@ -28,22 +29,25 @@ class DashboardSummary extends Equatable {
   final List<TaskEntity> urgentNotifications;
   final bool notificationsRead;
   final Map<String, String> projectNamesById;
+  final String? displayName;
 
   bool get isAllTodayComplete => totalCount > 0 && remainingCount == 0;
-  double get progressRatio => totalCount > 0 ? completedCount / totalCount : 0.0;
+  double get progressRatio =>
+      totalCount > 0 ? completedCount / totalCount : 0.0;
 
   @override
   List<Object?> get props => [
-        referenceDate,
-        todayTasks,
-        completedCount,
-        totalCount,
-        progressPercent,
-        remainingCount,
-        nextActiveTask,
-        upcomingDeadlines,
-        urgentNotifications,
-        notificationsRead,
-        projectNamesById,
-      ];
+    referenceDate,
+    todayTasks,
+    completedCount,
+    totalCount,
+    progressPercent,
+    remainingCount,
+    nextActiveTask,
+    upcomingDeadlines,
+    urgentNotifications,
+    notificationsRead,
+    projectNamesById,
+    displayName,
+  ];
 }

@@ -19,8 +19,7 @@ class MockCompleteTask extends Mock implements CompleteTask {}
 
 class MockRestoreTask extends Mock implements RestoreTask {}
 
-class MockMarkNotificationsRead extends Mock
-    implements MarkNotificationsRead {}
+class MockMarkNotificationsRead extends Mock implements MarkNotificationsRead {}
 
 void main() {
   setUpAll(() {
@@ -68,10 +67,7 @@ void main() {
       );
     },
     act: (bloc) => bloc.add(const DashboardLoadedEvent()),
-    expect: () => [
-      const DashboardLoading(),
-      isA<DashboardLoaded>(),
-    ],
+    expect: () => [const DashboardLoading(), isA<DashboardLoaded>()],
   );
 
   blocTest<DashboardBloc, DashboardState>(
@@ -88,9 +84,6 @@ void main() {
       );
     },
     act: (bloc) => bloc.add(const DashboardLoadedEvent()),
-    expect: () => [
-      const DashboardLoading(),
-      isA<DashboardError>(),
-    ],
+    expect: () => [const DashboardLoading(), isA<DashboardError>()],
   );
 }

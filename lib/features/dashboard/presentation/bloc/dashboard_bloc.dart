@@ -14,7 +14,7 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     required this._completeTask,
     required this._restoreTask,
     required this._markNotificationsRead,
-  })  : super(const DashboardInitial()) {
+  }) : super(const DashboardInitial()) {
     on<DashboardLoadedEvent>(_onLoaded);
     on<DashboardTaskToggled>(_onTaskToggled);
     on<DashboardNotificationsMarkedRead>(_onNotificationsMarkedRead);
@@ -52,11 +52,7 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
 
     if (opResult.isFailure) {
       if (current is DashboardLoaded) {
-        emit(
-          current.copyWith(
-            operationError: opResult.failureOrNull?.message,
-          ),
-        );
+        emit(current.copyWith(operationError: opResult.failureOrNull?.message));
       } else {
         emit(DashboardError(opResult.failureOrNull!.message));
       }
@@ -80,11 +76,7 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     final result = await _markNotificationsRead(const NoParams());
     if (result.isFailure) {
       if (current is DashboardLoaded) {
-        emit(
-          current.copyWith(
-            operationError: result.failureOrNull?.message,
-          ),
-        );
+        emit(current.copyWith(operationError: result.failureOrNull?.message));
       }
       return;
     }

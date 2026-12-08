@@ -17,10 +17,7 @@ final class DashboardLoadedEvent extends DashboardEvent {
 }
 
 final class DashboardTaskToggled extends DashboardEvent {
-  const DashboardTaskToggled({
-    required this.taskId,
-    required this.isCompleted,
-  });
+  const DashboardTaskToggled({required this.taskId, required this.isCompleted});
 
   final String taskId;
   final bool isCompleted;
