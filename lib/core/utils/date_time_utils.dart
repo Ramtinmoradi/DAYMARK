@@ -1,8 +1,8 @@
-/// Pure-Dart local calendar date and time utilities.
+/// Pure-Dart local calendar date, time, and locale-aware formatting utilities.
 /// All dates are normalized to local calendar midnight [DateTime(y, m, d)]
 /// to prevent off-by-one UTC timezone shifts.
 abstract final class DateTimeUtils {
-  static const List<String> _months = [
+  static const List<String> _monthsEn = [
     'January',
     'February',
     'March',
@@ -17,7 +17,22 @@ abstract final class DateTimeUtils {
     'December',
   ];
 
-  static const List<String> _weekdaysFull = [
+  static const List<String> _monthsFa = [
+    'ژانویه',
+    'فوریه',
+    'مارس',
+    'آوریل',
+    'مه',
+    'ژوئن',
+    'ژوئیه',
+    'اوت',
+    'سپتامبر',
+    'اکتبر',
+    'نوامبر',
+    'دسامبر',
+  ];
+
+  static const List<String> _weekdaysFullEn = [
     'Monday',
     'Tuesday',
     'Wednesday',
@@ -27,7 +42,17 @@ abstract final class DateTimeUtils {
     'Sunday',
   ];
 
-  static const List<String> _weekdaysShort = [
+  static const List<String> _weekdaysFullFa = [
+    'دوشنبه',
+    'سه‌شنبه',
+    'چهارشنبه',
+    'پنج‌شنبه',
+    'جمعه',
+    'شنبه',
+    'یکشنبه',
+  ];
+
+  static const List<String> _weekdaysShortEn = [
     'Mon',
     'Tue',
     'Wed',
@@ -36,6 +61,47 @@ abstract final class DateTimeUtils {
     'Sat',
     'Sun',
   ];
+
+  static const List<String> _weekdaysShortFa = [
+    'دوشنبه',
+    'سه‌شنبه',
+    'چهارشنبه',
+    'پنج‌شنبه',
+    'جمعه',
+    'شنبه',
+    'یکشنبه',
+  ];
+
+  static const List<String> _persianDigits = [
+    '۰',
+    '۱',
+    '۲',
+    '۳',
+    '۴',
+    '۵',
+    '۶',
+    '۷',
+    '۸',
+    '۹',
+  ];
+
+  static String localizeDigits(String input, String localeCode) {
+    if (localeCode != 'fa') return input;
+    final buffer = StringBuffer();
+    for (var i = 0; i < input.length; i++) {
+      final code = input.codeUnitAt(i);
+      if (code >= 48 && code <= 57) {
+        buffer.write(_persianDigits[code - 48]);
+      } else {
+        buffer.writeCharCode(code);
+      }
+    }
+    return buffer.toString();
+  }
+
+  static String formatInt(int value, [String localeCode = 'en']) {
+    return localizeDigits(value.toString(), localeCode);
+  }
 
   static DateTime dateOnly(DateTime dt) => DateTime(dt.year, dt.month, dt.day);
 
@@ -78,40 +144,82 @@ abstract final class DateTimeUtils {
     }
   }
 
-  /// e.g. "Dec 5"
-  static String formatShortDate(DateTime dt) {
-    final month = _months[dt.month - 1].substring(0, 3);
+  /// e.g. "Dec 5" (en) or "۵ دسامبر" (fa)
+  static String formatShortDate(DateTime dt, [String localeCode = 'en']) {
+    if (localeCode == 'fa') {
+      final day = formatInt(dt.day, 'fa');
+      final month = _monthsFa[dt.month - 1];
+      return '$day $month';
+    }
+    final month = _monthsEn[dt.month - 1].substring(0, 3);
     return '$month ${dt.day}';
   }
 
-  /// e.g. "Dec 5, 2026"
-  static String formatFullDate(DateTime dt) {
-    final month = _months[dt.month - 1].substring(0, 3);
+  /// e.g. "Dec 5, 2026" (en) or "۵ دسامبر ۲۰۲۶" (fa)
+  static String formatFullDate(DateTime dt, [String localeCode = 'en']) {
+    if (localeCode == 'fa') {
+      final day = formatInt(dt.day, 'fa');
+      final month = _monthsFa[dt.month - 1];
+      final year = formatInt(dt.year, 'fa');
+      return '$day $month $year';
+    }
+    final month = _monthsEn[dt.month - 1].substring(0, 3);
     return '$month ${dt.day}, ${dt.year}';
   }
 
-  /// e.g. "Saturday, Dec 5"
-  static String formatHeaderDate(DateTime dt) {
-    final weekday = _weekdaysFull[dt.weekday - 1];
-    return '$weekday, ${formatShortDate(dt)}';
+  /// e.g. "Saturday, Dec 5" (en) or "شنبه، ۵ دسامبر" (fa)
+  static String formatHeaderDate(DateTime dt, [String localeCode = 'en']) {
+    if (localeCode == 'fa') {
+      final weekday = _weekdaysFullFa[dt.weekday - 1];
+      return '$weekday، ${formatShortDate(dt, 'fa')}';
+    }
+    final weekday = _weekdaysFullEn[dt.weekday - 1];
+    return '$weekday, ${formatShortDate(dt, 'en')}';
   }
 
-  /// e.g. "Mon · Dec 7"
-  static String formatWeekdayShortDate(DateTime dt) {
-    final weekday = _weekdaysShort[dt.weekday - 1];
-    return '$weekday · ${formatShortDate(dt)}';
+  /// e.g. "Mon · Dec 7" (en) or "دوشنبه · ۷ دسامبر" (fa)
+  static String formatWeekdayShortDate(
+    DateTime dt, [
+    String localeCode = 'en',
+  ]) {
+    if (localeCode == 'fa') {
+      final weekday = _weekdaysShortFa[dt.weekday - 1];
+      return '$weekday · ${formatShortDate(dt, 'fa')}';
+    }
+    final weekday = _weekdaysShortEn[dt.weekday - 1];
+    return '$weekday · ${formatShortDate(dt, 'en')}';
   }
 
-  /// e.g. "December 2026"
-  static String formatMonthYear(int year, int month) =>
-      '${_months[month - 1]} $year';
+  /// e.g. "December 2026" (en) or "دسامبر ۲۰۲۶" (fa)
+  static String formatMonthYear(
+    int year,
+    int month, [
+    String localeCode = 'en',
+  ]) {
+    if (localeCode == 'fa') {
+      return '${_monthsFa[month - 1]} ${formatInt(year, 'fa')}';
+    }
+    return '${_monthsEn[month - 1]} $year';
+  }
+
+  /// Formats stored 12h time string (e.g. "4:00 PM") for the active locale.
+  static String formatDisplayTime(String timeStr, [String localeCode = 'en']) {
+    if (localeCode != 'fa') return timeStr;
+    final localized = localizeDigits(timeStr, 'fa');
+    return localized
+        .replaceAll('AM', 'ق.ظ')
+        .replaceAll('PM', 'ب.ظ')
+        .replaceAll('am', 'ق.ظ')
+        .replaceAll('pm', 'ب.ظ');
+  }
 
   /// Converts "4:00 PM" or "16:00" to "16:00" for chronological sorting.
   static String to24Hour(String? timeStr) {
     if (timeStr == null || timeStr.trim().isEmpty) return '23:59';
-    final match =
-        RegExp(r'^(\d{1,2}):(\d{2})\s*(AM|PM)?$', caseSensitive: false)
-            .firstMatch(timeStr.trim());
+    final match = RegExp(
+      r'^(\d{1,2}):(\d{2})\s*(AM|PM)?$',
+      caseSensitive: false,
+    ).firstMatch(timeStr.trim());
     if (match == null) return timeStr.trim();
     var hour = int.parse(match.group(1)!);
     final minute = match.group(2)!;

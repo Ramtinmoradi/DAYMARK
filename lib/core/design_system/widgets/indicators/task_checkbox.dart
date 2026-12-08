@@ -42,11 +42,7 @@ class TaskCheckbox extends StatelessWidget {
       ),
       alignment: Alignment.center,
       child: value
-          ? const Icon(
-              Icons.check_rounded,
-              size: 14,
-              color: AppColors.surface,
-            )
+          ? const Icon(Icons.check_rounded, size: 14, color: AppColors.surface)
           : null,
     );
 

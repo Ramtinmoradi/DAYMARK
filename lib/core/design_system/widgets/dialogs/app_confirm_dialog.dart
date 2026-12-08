@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../shared/extensions/context_extensions.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../tokens/app_radius.dart';
@@ -12,7 +13,7 @@ class AppConfirmDialog extends StatelessWidget {
     required this.message,
     required this.confirmLabel,
     required this.onConfirm,
-    this.cancelLabel = 'Cancel',
+    this.cancelLabel,
     this.isDestructive = true,
     super.key,
   });
@@ -20,7 +21,7 @@ class AppConfirmDialog extends StatelessWidget {
   final String title;
   final String message;
   final String confirmLabel;
-  final String cancelLabel;
+  final String? cancelLabel;
   final bool isDestructive;
   final VoidCallback onConfirm;
 
@@ -29,7 +30,7 @@ class AppConfirmDialog extends StatelessWidget {
     required String title,
     required String message,
     required String confirmLabel,
-    String cancelLabel = 'Cancel',
+    String? cancelLabel,
     bool isDestructive = true,
   }) {
     return showDialog<bool>(
@@ -78,7 +79,7 @@ class AppConfirmDialog extends StatelessWidget {
               children: [
                 Expanded(
                   child: AppButton(
-                    label: cancelLabel,
+                    label: cancelLabel ?? context.l10n.cancelAction,
                     variant: AppButtonVariant.secondary,
                     onPressed: () => Navigator.of(context).pop(false),
                   ),

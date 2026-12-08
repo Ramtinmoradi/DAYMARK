@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../shared/extensions/context_extensions.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../tokens/app_radius.dart';
@@ -19,25 +20,26 @@ class PriorityBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final (bg, fg, border, label) = switch (level) {
       PriorityBadgeLevel.high => (
-          AppColors.softOrangeBg,
-          AppColors.onSoftOrange,
-          null,
-          'High',
-        ),
+        AppColors.softOrangeBg,
+        AppColors.onSoftOrange,
+        null,
+        l10n.priorityHigh,
+      ),
       PriorityBadgeLevel.medium => (
-          AppColors.mutedBlue,
-          AppColors.deepNavy,
-          null,
-          'Medium',
-        ),
+        AppColors.mutedBlue,
+        AppColors.deepNavy,
+        null,
+        l10n.priorityMedium,
+      ),
       PriorityBadgeLevel.low => (
-          AppColors.background,
-          AppColors.onSurfaceVariant,
-          AppColors.border,
-          'Low',
-        ),
+        AppColors.background,
+        AppColors.onSurfaceVariant,
+        AppColors.border,
+        l10n.priorityLow,
+      ),
     };
 
     return Container(
@@ -61,10 +63,7 @@ class PriorityBadge extends StatelessWidget {
             ),
             const SizedBox(width: AppSpacing.xs),
           ],
-          Text(
-            label,
-            style: AppTypography.labelMd.copyWith(color: fg),
-          ),
+          Text(label, style: AppTypography.labelMd.copyWith(color: fg)),
         ],
       ),
     );

@@ -50,7 +50,11 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: AppColors.background,
       fontFamily: AppTypography.bodyFamily,
       textTheme: textTheme,
-      dividerTheme: const DividerThemeData(color: AppColors.border, thickness: 1, space: 1),
+      dividerTheme: const DividerThemeData(
+        color: AppColors.border,
+        thickness: 1,
+        space: 1,
+      ),
       cardTheme: CardThemeData(
         color: AppColors.surface,
         elevation: 0,

@@ -59,8 +59,9 @@ class AppTextField extends StatelessWidget {
                   ? [
                       TextSpan(
                         text: ' *',
-                        style: AppTypography.labelMd
-                            .copyWith(color: AppColors.error),
+                        style: AppTypography.labelMd.copyWith(
+                          color: AppColors.error,
+                        ),
                       ),
                     ]
                   : null,
@@ -79,8 +80,9 @@ class AppTextField extends StatelessWidget {
           style: AppTypography.bodyMd.copyWith(color: AppColors.mainText),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: AppTypography.bodyMd
-                .copyWith(color: AppColors.onSurfaceVariant),
+            hintStyle: AppTypography.bodyMd.copyWith(
+              color: AppColors.onSurfaceVariant,
+            ),
             filled: true,
             fillColor: fillColor,
             isDense: true,
@@ -89,11 +91,7 @@ class AppTextField extends StatelessWidget {
               vertical: AppSpacing.md,
             ),
             prefixIcon: leadingIcon != null
-                ? Icon(
-                    leadingIcon,
-                    size: 20,
-                    color: AppColors.onSurfaceVariant,
-                  )
+                ? Icon(leadingIcon, size: 20, color: AppColors.onSurfaceVariant)
                 : null,
             suffixIcon: trailingAction,
             border: OutlineInputBorder(

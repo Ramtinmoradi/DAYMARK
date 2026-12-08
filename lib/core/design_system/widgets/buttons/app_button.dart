@@ -59,10 +59,9 @@ class _AppButtonState extends State<AppButton> {
       AppButtonVariant.text => AppColors.primaryNavy,
     };
 
-    final textStyle = (widget.compact
-            ? AppTypography.labelMd
-            : AppTypography.labelLg)
-        .copyWith(color: foregroundColor);
+    final textStyle =
+        (widget.compact ? AppTypography.labelMd : AppTypography.labelLg)
+            .copyWith(color: foregroundColor);
 
     final minHeight = widget.compact
         ? AppDimensions.compactButtonHeight

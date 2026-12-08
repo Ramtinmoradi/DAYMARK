@@ -27,14 +27,20 @@ abstract interface class LocalStorage {
 
   Future<bool?> readBool(String boxName, String key);
   Future<void> writeBool(String boxName, String key, bool value);
+
+  Future<String?> readString(String boxName, String key);
+  Future<void> writeString(String boxName, String key, String value);
 }
 
 /// Hive-backed [LocalStorage] implementation with safe initialization,
-/// JSON serialization, and non-destructive corruption detection.
+/// one-time versioned demo-data reset migration, JSON serialization,
+/// and non-destructive corruption detection.
 final class HiveLocalStorageImpl implements LocalStorage {
-  HiveLocalStorageImpl({HiveInterface? hive}) : _hive = hive ?? Hive;
+  HiveLocalStorageImpl({HiveInterface? hive, this._skipFlutterInit = false})
+    : _hive = hive ?? Hive;
 
   final HiveInterface _hive;
+  final bool _skipFlutterInit;
   final Map<String, Box<dynamic>> _boxes = {};
   bool _initialized = false;
   bool _hasCorruptedData = false;
@@ -49,17 +55,66 @@ final class HiveLocalStorageImpl implements LocalStorage {
   Future<void> init() async {
     if (_initialized) return;
     try {
-      await _hive.initFlutter();
-      _boxes[StorageKeys.tasksBox] =
-          await _hive.openBox<dynamic>(StorageKeys.tasksBox);
-      _boxes[StorageKeys.projectsBox] =
-          await _hive.openBox<dynamic>(StorageKeys.projectsBox);
-      _boxes[StorageKeys.settingsBox] =
-          await _hive.openBox<dynamic>(StorageKeys.settingsBox);
+      if (!_skipFlutterInit) {
+        await _hive.initFlutter();
+      }
+      _boxes[StorageKeys.tasksBox] = await _hive.openBox<dynamic>(
+        StorageKeys.tasksBox,
+      );
+      _boxes[StorageKeys.projectsBox] = await _hive.openBox<dynamic>(
+        StorageKeys.projectsBox,
+      );
+      _boxes[StorageKeys.settingsBox] = await _hive.openBox<dynamic>(
+        StorageKeys.settingsBox,
+      );
+      _boxes[StorageKeys.migrationBox] = await _hive.openBox<dynamic>(
+        StorageKeys.migrationBox,
+      );
+
+      await _runVersionedMigrations();
       _initialized = true;
+    } on AppException {
+      rethrow;
     } catch (e) {
       throw StorageInitializationException(
         'Failed to initialize Hive storage: $e',
+      );
+    }
+  }
+
+  /// Runs one-time versioned local data migrations.
+  ///
+  /// Version 1 performs a one-time destructive reset of pre-release demo data
+  /// from [StorageKeys.tasksBox], [StorageKeys.projectsBox], and
+  /// [StorageKeys.settingsBox]. The version marker is stored separately in
+  /// [StorageKeys.migrationBox] and written only after all three boxes clear
+  /// successfully, making the migration safe to retry if interrupted.
+  Future<void> _runVersionedMigrations() async {
+    final migrationBox = _boxes[StorageKeys.migrationBox];
+    if (migrationBox == null || !migrationBox.isOpen) {
+      throw const StorageInitializationException(
+        'Migration metadata box is unavailable.',
+      );
+    }
+
+    final rawVersion = migrationBox.get(StorageKeys.storageVersionKey);
+    final storedVersion = rawVersion is int ? rawVersion : 0;
+
+    if (storedVersion >= StorageKeys.currentStorageVersion) {
+      return;
+    }
+
+    try {
+      await _boxes[StorageKeys.tasksBox]!.clear();
+      await _boxes[StorageKeys.projectsBox]!.clear();
+      await _boxes[StorageKeys.settingsBox]!.clear();
+      await migrationBox.put(
+        StorageKeys.storageVersionKey,
+        StorageKeys.currentStorageVersion,
+      );
+    } catch (e) {
+      throw StorageInitializationException(
+        'Failed to complete one-time local data reset migration: $e',
       );
     }
   }
@@ -181,6 +236,33 @@ final class HiveLocalStorageImpl implements LocalStorage {
 
   @override
   Future<void> writeBool(String boxName, String key, bool value) async {
+    try {
+      final box = _requireBox(boxName);
+      await box.put(key, value);
+    } on AppException {
+      rethrow;
+    } catch (e) {
+      throw StorageException('Failed to save setting "$key": $e');
+    }
+  }
+
+  @override
+  Future<String?> readString(String boxName, String key) async {
+    try {
+      final box = _requireBox(boxName);
+      final raw = box.get(key);
+      if (raw == null) return null;
+      if (raw is String) return raw;
+      throw const CorruptedDataException('Invalid string setting value.');
+    } on AppException {
+      rethrow;
+    } catch (e) {
+      throw StorageException('Failed to read setting "$key": $e');
+    }
+  }
+
+  @override
+  Future<void> writeString(String boxName, String key, String value) async {
     try {
       final box = _requireBox(boxName);
       await box.put(key, value);

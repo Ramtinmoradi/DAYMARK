@@ -23,7 +23,9 @@ final class CorruptedDataException extends AppException {
 }
 
 final class NotFoundException extends AppException {
-  const NotFoundException([super.message = 'Requested resource was not found.']);
+  const NotFoundException([
+    super.message = 'Requested resource was not found.',
+  ]);
 }
 
 final class ValidationException extends AppException {

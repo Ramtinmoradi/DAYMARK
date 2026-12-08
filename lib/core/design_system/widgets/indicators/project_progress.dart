@@ -23,7 +23,8 @@ class ProjectProgress extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final clamped = progress.clamp(0.0, 1.0);
-    final resolvedFill = fillColor ??
+    final resolvedFill =
+        fillColor ??
         (isLowProgress ? AppColors.accentOrange : AppColors.primaryNavy);
 
     return ClipRRect(
@@ -33,7 +34,7 @@ class ProjectProgress extends StatelessWidget {
         width: double.infinity,
         color: trackColor,
         child: Align(
-          alignment: Alignment.centerLeft,
+          alignment: AlignmentDirectional.centerStart,
           child: FractionallySizedBox(
             widthFactor: clamped,
             child: AnimatedContainer(

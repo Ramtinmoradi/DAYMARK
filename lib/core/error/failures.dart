@@ -12,7 +12,8 @@ sealed class Failure extends Equatable {
 
 final class StorageUnavailableFailure extends Failure {
   const StorageUnavailableFailure([
-    super.message = 'Unable to access local storage. Storage may be unavailable.',
+    super.message =
+        'Unable to access local storage. Storage may be unavailable.',
   ]);
 }
 
@@ -24,14 +25,14 @@ final class StorageInitializationFailure extends Failure {
 
 final class InvalidStoredDataFailure extends Failure {
   const InvalidStoredDataFailure([
-    super.message =
-        'Stored data is corrupted. Showing default preview without overwriting saved data.',
+    super.message = 'Stored data is corrupted. Showing default preview without overwriting saved data.',
   ]);
 }
 
 final class TaskNotFoundFailure extends Failure {
   const TaskNotFoundFailure([
-    super.message = 'The requested task could not be found or may have been deleted.',
+    super.message =
+        'The requested task could not be found or may have been deleted.',
   ]);
 }
 
@@ -58,7 +59,5 @@ final class ProjectDeletionFailure extends Failure {
 }
 
 final class UnknownFailure extends Failure {
-  const UnknownFailure([
-    super.message = 'An unexpected error occurred.',
-  ]);
+  const UnknownFailure([super.message = 'An unexpected error occurred.']);
 }

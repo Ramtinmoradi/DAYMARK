@@ -110,8 +110,11 @@ class DaymarkColors extends ThemeExtension<DaymarkColors> {
       surface: Color.lerp(surface, other.surface, t)!,
       mainText: Color.lerp(mainText, other.mainText, t)!,
       secondaryText: Color.lerp(secondaryText, other.secondaryText, t)!,
-      onSurfaceVariant:
-          Color.lerp(onSurfaceVariant, other.onSurfaceVariant, t)!,
+      onSurfaceVariant: Color.lerp(
+        onSurfaceVariant,
+        other.onSurfaceVariant,
+        t,
+      )!,
       border: Color.lerp(border, other.border, t)!,
       accentOrange: Color.lerp(accentOrange, other.accentOrange, t)!,
       softOrangeBg: Color.lerp(softOrangeBg, other.softOrangeBg, t)!,
@@ -213,8 +216,11 @@ class DaymarkTypography extends ThemeExtension<DaymarkTypography> {
     if (other is! DaymarkTypography) return this;
     return DaymarkTypography(
       displayLg: TextStyle.lerp(displayLg, other.displayLg, t)!,
-      displayLgMobile:
-          TextStyle.lerp(displayLgMobile, other.displayLgMobile, t)!,
+      displayLgMobile: TextStyle.lerp(
+        displayLgMobile,
+        other.displayLgMobile,
+        t,
+      )!,
       headlineLg: TextStyle.lerp(headlineLg, other.headlineLg, t)!,
       headlineMd: TextStyle.lerp(headlineMd, other.headlineMd, t)!,
       titleLg: TextStyle.lerp(titleLg, other.titleLg, t)!,

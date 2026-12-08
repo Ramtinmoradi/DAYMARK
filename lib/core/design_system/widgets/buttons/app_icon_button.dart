@@ -35,9 +35,7 @@ class AppIconButton extends StatelessWidget {
         message: semanticLabel,
         child: Material(
           color: backgroundColor,
-          shape: const CircleBorder(
-            side: BorderSide(color: AppColors.border),
-          ),
+          shape: const CircleBorder(side: BorderSide(color: AppColors.border)),
           child: InkWell(
             onTap: onPressed,
             customBorder: const CircleBorder(),
