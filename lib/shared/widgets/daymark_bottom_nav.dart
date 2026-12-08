@@ -4,6 +4,7 @@ import '../../core/design_system/theme/app_colors.dart';
 import '../../core/design_system/theme/app_typography.dart';
 import '../../core/design_system/tokens/app_motion.dart';
 import '../../core/design_system/tokens/app_spacing.dart';
+import '../extensions/context_extensions.dart';
 
 class DaymarkBottomNav extends StatelessWidget {
   const DaymarkBottomNav({
@@ -17,24 +18,25 @@ class DaymarkBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const items = [
+    final l10n = context.l10n;
+    final items = [
       (
-        label: 'Today',
+        label: l10n.navToday,
         icon: Icons.today_outlined,
         activeIcon: Icons.today,
       ),
       (
-        label: 'Tasks',
+        label: l10n.navTasks,
         icon: Icons.checklist_outlined,
         activeIcon: Icons.checklist,
       ),
       (
-        label: 'Projects',
+        label: l10n.navProjects,
         icon: Icons.folder_outlined,
         activeIcon: Icons.folder,
       ),
       (
-        label: 'Calendar',
+        label: l10n.navCalendar,
         icon: Icons.calendar_month_outlined,
         activeIcon: Icons.calendar_month,
       ),
@@ -43,9 +45,7 @@ class DaymarkBottomNav extends StatelessWidget {
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.surface,
-        border: Border(
-          top: BorderSide(color: AppColors.border),
-        ),
+        border: Border(top: BorderSide(color: AppColors.border)),
       ),
       child: SafeArea(
         top: false,
