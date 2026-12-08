@@ -1,37 +1,35 @@
 # DAYMARK — Data Flow
 
-## End-to-End Request & Response Flow
+## Runtime Language Switching Flow
 
 ```
-UI Event
+ProfilePage (tap English / فارسی)
   │
   ▼
-BLoC (Presentation)
-  │  calls UseCase(Params)
+AppLocaleCubit.changeLanguage(code)
+  │
   ▼
-UseCase (Domain)
-  │  validates input, applies business rules, calls Repository contract
+SaveAppLanguage UseCase (validates 'en' | 'fa')
+  │
   ▼
-Repository Contract (Domain)
-  │  implemented by
+ProfileRepository.saveLanguageCode(code)
+  │
   ▼
-Repository Implementation (Data)
-  │  calls LocalDataSource, catches exceptions, maps via ErrorMapper
+ProfileLocalDataSourceImpl.saveLanguageCode(code)
+  │
   ▼
-Local Data Source (Data)
-  │  serializes/deserializes Models, calls LocalStorage
+HiveLocalStorageImpl.writeString('daymark_settings_box', 'app_language_code', code)
+  │
   ▼
-HiveLocalStorageImpl (Core)
-  │  reads/writes JSON strings in Hive boxes
+AppLocaleCubit emits AppLocaleState(Locale(code))
+  │
   ▼
-Hive Boxes (daymark_tasks_box, daymark_projects_box, daymark_settings_box)
+MaterialApp.router rebuilds immediately with new AppLocalizations & TextDirection (RTL/LTR)
 ```
 
-## Response Flow Back to UI
+## Startup Language Resolution Flow
 
-1. `HiveLocalStorageImpl` returns raw `Map<String, dynamic>` records (or throws `StorageException` / `CorruptedDataException`).
-2. `LocalDataSource` converts JSON maps into `TaskModel` / `ProjectModel`.
-3. `RepositoryImpl` converts models to immutable Domain entities (`TaskEntity`, `ProjectEntity`) wrapped in `Success(data)`, or maps exceptions to `ResultFailure(Failure)`.
-4. `UseCase` applies any domain transformations (e.g., sorting, grouping, computing progress, reassigning tasks on project deletion) and returns `Result<T>`.
-5. `BLoC` folds `Result<T>` into immutable `State` (`Loading`, `Loaded`, `NotFound`, `Error`, or `operationError`).
-6. `BlocBuilder` / `BlocConsumer` renders the updated UI or triggers navigation / status toasts.
+1. `HiveLocalStorageImpl.init()` opens boxes and runs any pending one-time migration.
+2. `bootstrap.dart` calls `GetUserProfile`.
+3. `ProfileLocalDataSourceImpl` checks `app_language_code` in `daymark_settings_box`; if absent/invalid, falls back to `AppBuildConfig.resolveDefaultLanguageCode()`.
+4. `DaymarkApp` initializes `AppLocaleCubit` with the resolved `languageCode` before rendering the first frame.

@@ -1,15 +1,21 @@
 # DAYMARK — Architectural & Design Decisions
 
-## 1. Design Document Conflict Resolutions
-- **FAB Dimensions**: `daymark_flutter_ready_component_documentation.md` (Section 1.5/4.1) specifies `48 × 48px` (`w-12 h-12`), while `today_dashboard.html` (line 223) renders `w-14 h-14` (`56 × 56px`). Per project instructions prioritizing the actual screen implementation for visual behavior, `AppFab` uses `56 × 56px`.
-- **Task Status & Overdue Display**: The HTML data model stores `'Active'` and `'Completed'` statuses, while the UI displays `'In Progress'`, `'Done'`/`'Completed'`, and `'Overdue'` (derived when active and `dueDate < today`). Domain `TaskStatus` uses `{ active, completed }`, and `TaskEntity.isOverdue(referenceToday)` derives overdue state cleanly without duplicating status persistence.
-- **Create New Task Initial Values**: `create_new_task.html` pre-populates demo values (`"Prepare Q1 hiring plan"`) for previewing. The Flutter `CreateTaskPage` starts with empty title/description fields and hint placeholders so users can immediately type or trigger validation on empty submit.
+## 1. Localization via Flutter `gen-l10n` (`synthetic-package: false`)
+- **Decision**: Use `flutter_localizations` + `intl` + `l10n.yaml` generating `AppLocalizations` directly into `lib/l10n/`.
+- **Reasoning**: Keeps `app_en.arb` and `app_fa.arb` as the single translation source of truth with compile-time type safety and ICU plural/placeholder support.
 
-## 2. Persistence Strategy (JSON-in-Hive without Codegen)
-- `HiveLocalStorageImpl` stores JSON-encoded records in Hive boxes (`daymark_tasks_box`, `daymark_projects_box`, `daymark_settings_box`) rather than generated `TypeAdapter`s. This keeps Hive adapters out of domain entities, simplifies schema evolution, and allows deterministic `CorruptedDataException` detection without silently overwriting corrupted user data.
+## 2. Build-Time Default vs. Persisted Preference Priority
+- **Decision**: Centralize `defaultLanguageCode` in `lib/config/app_build_config.dart`, and never let device locale override it when no saved preference exists.
+- **Reasoning**: Ensures deterministic release builds (`en` or `fa`) while strictly honoring user-selected language preferences across updates and restarts.
 
-## 3. Offline-Safe Typography
-- `AppTypography` references `Mulish`, `Instrument Sans`, and `Source Code Pro` directly via `fontFamily` rather than runtime HTTP `google_fonts` fetching, ensuring deterministic rendering and offline test execution.
+## 3. Non-Destructive Language Storage in `daymark_settings_box`
+- **Decision**: Store `app_language_code` in `daymark_settings_box` without incrementing `currentStorageVersion`.
+- **Reasoning**: Preserves existing tasks, projects, and user display names without triggering a destructive migration.
 
-## 4. State Management Granularity
-- Each feature owns dedicated BLoCs (`DashboardBloc`, `TaskListBloc`, `TaskDetailBloc`, `CreateTaskBloc`, `ProjectBloc`, `CalendarBloc`) scoped to its route via `BlocProvider`, avoiding global mutable state.
+## 4. Calendar System & Date Formatting
+- **Decision**: Localize month names, weekday names, time periods, and numerals for `fa` while preserving Gregorian date storage and calendar grid semantics.
+- **Reasoning**: Avoids silently altering date semantics or Hive serialization; Jalali calendar conversion can be evaluated separately if needed.
+
+## 5. Offline-Safe Typography
+- **Decision**: Retain local/system font fallback without remote font fetching.
+- **Reasoning**: Guarantees 100% offline startup and rendering for both English and Persian scripts.

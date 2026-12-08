@@ -2,42 +2,15 @@
 
 ## 1. Clean Architecture Layers
 
-DAYMARK separates responsibilities into three strict layers:
+DAYMARK maintains strict `Presentation → Domain ← Data` separation:
+- **Domain (`domain/`)**: Pure Dart only — zero imports from `flutter`, `hive`, `go_router`, or `data/`.
+- **Data (`data/`)**: Implements Domain repositories, serializes models, accesses Hive via `LocalStorage`, and maps exceptions via `ErrorMapper`.
+- **Presentation (`presentation/`)**: Feature BLoCs/Cubits depend exclusively on Domain UseCases.
 
-1. **Domain Layer (`domain/`)**
-   - Pure Dart only — zero imports from `flutter`, `hive`, `go_router`, or `data/`.
-   - Contains `entities/`, `enums/`, `repositories/` (abstract interfaces), and `usecases/`.
-   - Encapsulates all business rules, validation, sorting, filtering, progress calculations, and cross-entity policies (e.g., reassigning tasks to Unassigned when a project is deleted).
+## 2. Localization Architecture
 
-2. **Data Layer (`data/`)**
-   - Implements Domain repository contracts (`repositories/*_impl.dart`).
-   - Owns `models/` (JSON serialization and `toEntity()` / `fromEntity()` mapping) and `datasources/` (Hive storage access via `LocalStorage`).
-   - Maps low-level exceptions (`StorageException`, `CorruptedDataException`, `NotFoundException`) into Domain `Failure`s via `ErrorMapper`.
-
-3. **Presentation Layer (`presentation/`)**
-   - Contains `bloc/` (state management), `pages/` (screens), and `widgets/` (feature UI components).
-   - BLoCs depend exclusively on Domain UseCases injected via constructors.
-   - Pages and widgets never import repositories, data sources, or Hive.
-
-## 2. Dependency Direction
-
-```
-Presentation  ──▶  Domain  ◀──  Data
-```
-
-- `core/` provides shared cross-cutting primitives (`Failure`, `Result<T>`, `UseCase`, `LocalStorage`, `DateTimeUtils`, and `design_system/`).
-- `shared/` provides cross-feature shell widgets (`DaymarkBottomNav`) and `BuildContext` extensions.
-
-## 3. Feature Boundaries
-
-- **`tasks`**: Owns `TaskEntity`, `SubtaskEntity`, `TaskRepository`, 14 task/subtask UseCases, `TaskListBloc`, `TaskDetailBloc`, `CreateTaskBloc`, and the `AllTasksPage`, `TaskDetailsPage`, and `CreateTaskPage` screens.
-- **`projects`**: Owns `ProjectEntity`, `ProjectWithStats`, `ProjectRepository`, 5 project UseCases, `ProjectBloc`, and `ProjectsPage`. `DeleteProject` coordinates with `TaskRepository.moveProjectTasksToUnassigned` before deleting the project.
-- **`dashboard`**: Owns `DashboardSummary`, `DashboardRepository` (notification read preference), `GetDashboardSummary`, `GetUpcomingDeadlines`, `MarkNotificationsRead`, `DashboardBloc`, and `TodayDashboardPage`.
-- **`calendar`**: Owns `CalendarMonthData`, `GetTasksForCalendarMonth`, `GetTasksForCalendarDate`, `CalendarBloc`, and `CalendarPage`. Reads real tasks from `TaskRepository` without duplicating task storage.
-
-## 4. Error Handling
-
-- Data sources throw typed `AppException` subclasses (`StorageException`, `StorageInitializationException`, `CorruptedDataException`, `NotFoundException`).
-- Repositories catch exceptions and return `ResultFailure(ErrorMapper.mapExceptionToFailure(e))`.
-- UseCases validate inputs (returning `ValidationFailure`) and return `Result<T>`.
-- BLoCs translate `ResultFailure` into explicit error states or non-destructive `operationError` messages displayed in the UI.
+- **Standard `gen-l10n`**: `l10n.yaml` (`synthetic-package: false`) generates `AppLocalizations` into `lib/l10n/` from `app_en.arb` and `app_fa.arb`.
+- **Build Default**: `lib/config/app_build_config.dart` (`AppBuildConfig.defaultLanguageCode`).
+- **Profile Persistence**: `ProfileLocalDataSourceImpl` reads/writes `app_language_code` in `daymark_settings_box` and resolves language priority (`saved > build config > 'en'`).
+- **Global Locale State**: `AppLocaleCubit` (`lib/app/locale/app_locale_cubit.dart`) uses `GetUserProfile` and `SaveAppLanguage` UseCases and drives `MaterialApp.router(locale: ...)` at the application root.
+- **Startup Lifecycle**: `bootstrap.dart` loads `GetUserProfile` before `runApp` so the initial route and initial locale are resolved before the first screen renders.

@@ -1,37 +1,23 @@
-# DAYMARK — Implemented Screens & Workflows
+# DAYMARK — Implemented Screens & Empty-State Behavior
+
+All six screens operate exclusively on live Hive data and display clean, intentional empty states when no user data exists:
 
 ## 1. Today Dashboard (`/today`)
-- Displays formatted current date, greeting (`Good morning, Elena`), and notifications icon button with unread orange indicator dot.
-- **Daily Productivity Card**: Live count (`X of Y tasks done`), percentage badge, `#D99155` progress bar, remaining count, and next active task time.
-- **Completed-Day Banner**: Appears automatically when all today's tasks are completed.
-- **Today's Tasks**: Sorted chronologically by due time; supports inline checkbox toggling and navigation to Task Details.
-- **Upcoming Deadlines**: Active tasks due in the next 7 days (excluding today).
-- **Quick Create FAB**: Navigates to `/tasks/create?returnTo=/today`.
+- **Empty State**: Displays `0 of 0 tasks done`, `0%`, `0 remaining today`, `Next: No tasks`, hides the completed-day banner, shows `No tasks scheduled for today` with a `Create Task` action, shows `No upcoming deadlines in the next 7 days.`, and hides the notification badge dot.
+- **Populated State**: Computes metrics, upcoming deadlines, and urgent notifications strictly from Hive tasks.
 
 ## 2. All Tasks (`/tasks`)
-- Live search across title, description, project name, date, priority, and status.
-- Filter chips: `All (N)`, `Upcoming (N)`, `Completed (N)`.
-- Sort toggle: `Due Date` vs. `Priority`.
-- Grouped sections (`Overdue`, `Today · MMM D`, `Tomorrow · MMM D`, weekday groups, or `High/Medium/Low Priority`).
+- **Empty State**: Displays `0 active · 0 completed`, `All (0)` / `Upcoming (0)` / `Completed (0)`, and `No tasks yet` with a `Create Task` action (or `Clear filters` when tasks exist but filters exclude them).
 
 ## 3. Task Details (`/tasks/:id`)
-- Contextual header with back navigation and overflow menu (`Edit Task`, `Duplicate Task`, `Delete Task`).
-- Handles missing/invalid task IDs with `Task Not Found` view and `Return to All Tasks` recovery button.
-- Subtask checklist with live progress bar, toggle, delete, and inline `Add Subtask`.
-- Sticky footer action toggling between `Mark Task Complete` and `Restore Completed Task`.
+- Displays `Task Not Found` with `Return to All Tasks` for invalid/missing IDs. Never substitutes a random task.
 
 ## 4. Create New Task (`/tasks/create`)
-- Contextual close header with `Discard unsaved task?` confirmation dialog when dirty.
-- Required title validation, optional description, dynamic project pills (`Unassigned` + all projects), date & time pickers, 3-level priority selector, and reminder toggle + offset (`15 min`, `30 min`, `1 hour`).
-- Displays `Task saved.` banner with `View Task` and `All Tasks` links on success.
+- Defaults project selection to `Unassigned` when no projects exist, validates required title, and persists directly to Hive.
 
 ## 5. Projects (`/projects`)
-- 3-up KPI row (`Total Tasks`, `Completed`, `Progress`).
-- Category filter chips (`All`, `Product`, `Client`, `Internal`).
-- Project overview cards with progress bar and due date.
-- Project details sheet listing associated tasks, plus edit modal and delete confirmation (reassigning tasks to `Unassigned`).
+- **Empty State**: Displays `0 active workspaces`, `0` Total Tasks / `0` Completed / `0%` Progress, and `No projects yet` with a `Create Project` action.
+- **Deletion Policy**: Deleting a project safely moves all assigned tasks to `Unassigned` (`projectId = null`) in Hive.
 
 ## 6. Calendar (`/calendar`)
-- Monthly calendar grid with `Today` shortcut and previous/next month navigation (synchronizing selected day when switching months).
-- Day cells show up to 2 indicator dots (accent orange if any active High-priority task exists on that date).
-- Displays tasks scheduled for the selected date with empty-state `Schedule a task` shortcut passing the selected date to Create New Task.
+- Displays the real current month grid with zero task indicator dots when empty, and `No tasks scheduled for <Date>` with a `Schedule a task` shortcut.
