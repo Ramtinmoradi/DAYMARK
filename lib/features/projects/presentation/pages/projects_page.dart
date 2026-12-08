@@ -12,6 +12,7 @@ import '../../../../core/design_system/widgets/common/app_empty_state.dart';
 import '../../../../core/design_system/widgets/common/storage_error_banner.dart';
 import '../../../../core/design_system/widgets/dialogs/app_confirm_dialog.dart';
 import '../../../../core/design_system/widgets/indicators/app_filter_chip.dart';
+import '../../../../core/utils/date_time_utils.dart';
 import '../../../../shared/extensions/context_extensions.dart';
 import '../../domain/entities/project_with_stats.dart';
 import '../../domain/enums/project_category.dart';
@@ -31,17 +32,14 @@ class ProjectsPage extends StatelessWidget {
       context,
       onSave: (name, category, dueDate) {
         context.read<ProjectBloc>().add(
-              ProjectCreated(
-                name: name,
-                category: category,
-                dueDate: dueDate,
-              ),
-            );
+          ProjectCreated(name: name, category: category, dueDate: dueDate),
+        );
       },
     );
   }
 
   void _openProjectDetails(BuildContext context, ProjectWithStats item) {
+    final l10n = context.l10n;
     ProjectDetailsSheet.show(
       context,
       item: item,
@@ -62,28 +60,28 @@ class ProjectsPage extends StatelessWidget {
           existingProject: item.project,
           onSave: (name, category, dueDate) {
             context.read<ProjectBloc>().add(
-                  ProjectUpdated(
-                    item.project.copyWith(
-                      name: name,
-                      category: category,
-                      dueDate: dueDate,
-                    ),
-                  ),
-                );
+              ProjectUpdated(
+                item.project.copyWith(
+                  name: name,
+                  category: category,
+                  dueDate: dueDate,
+                ),
+              ),
+            );
           },
         );
       },
       onDelete: () async {
         final taskCount = item.tasks.length;
         final message = taskCount > 0
-            ? '$taskCount ${taskCount == 1 ? 'task is' : 'tasks are'} assigned to this project. Deleting it will move ${taskCount == 1 ? 'that task' : 'those tasks'} to Unassigned.'
-            : 'No tasks are assigned to this project. This action cannot be undone.';
+            ? l10n.deleteProjectConfirmWithTasks(taskCount)
+            : l10n.deleteProjectConfirmEmpty;
 
         final confirmed = await AppConfirmDialog.show(
           context,
-          title: 'Delete this project?',
+          title: l10n.deleteProjectConfirmTitle,
           message: message,
-          confirmLabel: 'Delete Project',
+          confirmLabel: l10n.deleteProjectAction,
         );
         if (confirmed == true && context.mounted) {
           context.read<ProjectBloc>().add(ProjectDeleted(item.project.id));
@@ -92,8 +90,19 @@ class ProjectsPage extends StatelessWidget {
     );
   }
 
+  String _categoryLabel(BuildContext context, ProjectCategory cat) {
+    final l10n = context.l10n;
+    return switch (cat) {
+      ProjectCategory.product => l10n.categoryProduct,
+      ProjectCategory.client => l10n.categoryClient,
+      ProjectCategory.internal => l10n.categoryInternal,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -160,7 +169,7 @@ class ProjectsPage extends StatelessWidget {
                           child: Row(
                             children: [
                               AppFilterChip(
-                                label: 'All',
+                                label: l10n.allLabel,
                                 isSelected: state.selectedCategory == null,
                                 onSelected: () => context
                                     .read<ProjectBloc>()
@@ -168,11 +177,11 @@ class ProjectsPage extends StatelessWidget {
                               ),
                               ...ProjectCategory.values.map(
                                 (cat) => Padding(
-                                  padding: const EdgeInsets.only(
-                                    left: AppSpacing.sm,
+                                  padding: const EdgeInsetsDirectional.only(
+                                    start: AppSpacing.sm,
                                   ),
                                   child: AppFilterChip(
-                                    label: cat.label,
+                                    label: _categoryLabel(context, cat),
                                     isSelected: state.selectedCategory == cat,
                                     onSelected: () => context
                                         .read<ProjectBloc>()
@@ -187,10 +196,11 @@ class ProjectsPage extends StatelessWidget {
                         if (state.visibleProjects.isEmpty)
                           AppEmptyState(
                             icon: Icons.folder_off_outlined,
-                            title: 'No projects in this category',
-                            message:
-                                'Create a new project to organize your upcoming tasks.',
-                            actionLabel: 'Create Project',
+                            title: state.allProjects.isEmpty
+                                ? l10n.noProjectsYetTitle
+                                : l10n.noProjectsCategoryTitle,
+                            message: l10n.noProjectsMessage,
+                            actionLabel: l10n.createProjectAction,
                             onAction: () => _openCreateModal(context),
                           )
                         else
@@ -217,17 +227,20 @@ class ProjectsPage extends StatelessWidget {
   }
 
   Widget _buildHeader(BuildContext context, ProjectState state) {
+    final l10n = context.l10n;
+    final locale = context.localeCode;
     final count = state is ProjectsLoaded ? state.allProjects.length : 0;
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Projects', style: AppTypography.displayLgMobile),
+            Text(l10n.projectsTitle, style: AppTypography.displayLgMobile),
             const SizedBox(height: AppSpacing.xs),
             Text(
-              '$count active workspaces',
+              l10n.activeWorkspaces(DateTimeUtils.formatInt(count, locale)),
               style: AppTypography.bodySm.copyWith(
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
@@ -236,7 +249,7 @@ class ProjectsPage extends StatelessWidget {
         ),
         AppIconButton(
           icon: Icons.create_new_folder_outlined,
-          semanticLabel: 'Create project',
+          semanticLabel: l10n.createProjectSemantic,
           onPressed: () => _openCreateModal(context),
         ),
       ],

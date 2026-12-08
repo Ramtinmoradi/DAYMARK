@@ -9,6 +9,7 @@ import '../../../../core/design_system/widgets/inputs/app_dropdown.dart';
 import '../../../../core/design_system/widgets/inputs/app_picker_tile.dart';
 import '../../../../core/design_system/widgets/inputs/app_text_field.dart';
 import '../../../../core/utils/date_time_utils.dart';
+import '../../../../shared/extensions/context_extensions.dart';
 import '../../domain/entities/project.dart';
 import '../../domain/enums/project_category.dart';
 
@@ -21,7 +22,7 @@ class ProjectFormSheet extends StatefulWidget {
 
   final ProjectEntity? existingProject;
   final void Function(String name, ProjectCategory category, DateTime dueDate)
-      onSave;
+  onSave;
 
   static Future<void> show(
     BuildContext context, {
@@ -30,17 +31,16 @@ class ProjectFormSheet extends StatefulWidget {
       String name,
       ProjectCategory category,
       DateTime dueDate,
-    ) onSave,
+    )
+    onSave,
   }) {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       barrierColor: AppColors.barrierColor,
-      builder: (_) => ProjectFormSheet(
-        existingProject: existingProject,
-        onSave: onSave,
-      ),
+      builder: (_) =>
+          ProjectFormSheet(existingProject: existingProject, onSave: onSave),
     );
   }
 
@@ -52,15 +52,17 @@ class _ProjectFormSheetState extends State<ProjectFormSheet> {
   late final TextEditingController _nameController;
   late ProjectCategory _category;
   late DateTime _dueDate;
-  String? _nameError;
+  bool _hasNameError = false;
 
   @override
   void initState() {
     super.initState();
-    _nameController =
-        TextEditingController(text: widget.existingProject?.name ?? '');
+    _nameController = TextEditingController(
+      text: widget.existingProject?.name ?? '',
+    );
     _category = widget.existingProject?.category ?? ProjectCategory.product;
-    _dueDate = widget.existingProject?.dueDate ??
+    _dueDate =
+        widget.existingProject?.dueDate ??
         DateTimeUtils.addDays(DateTimeUtils.today(), 14);
   }
 
@@ -85,15 +87,26 @@ class _ProjectFormSheetState extends State<ProjectFormSheet> {
   void _submit() {
     final name = _nameController.text.trim();
     if (name.isEmpty) {
-      setState(() => _nameError = 'Please enter a project name.');
+      setState(() => _hasNameError = true);
       return;
     }
     Navigator.of(context).pop();
     widget.onSave(name, _category, _dueDate);
   }
 
+  String _categoryLabel(ProjectCategory c) {
+    final l10n = context.l10n;
+    return switch (c) {
+      ProjectCategory.product => l10n.categoryProduct,
+      ProjectCategory.client => l10n.categoryClient,
+      ProjectCategory.internal => l10n.categoryInternal,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final locale = context.localeCode;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final isEditing = widget.existingProject != null;
 
@@ -118,12 +131,12 @@ class _ProjectFormSheetState extends State<ProjectFormSheet> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  isEditing ? 'Edit Project' : 'New Project',
+                  isEditing ? l10n.editProjectTitle : l10n.newProjectTitle,
                   style: AppTypography.titleLg,
                 ),
                 IconButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  tooltip: 'Close modal',
+                  tooltip: l10n.closeModalTooltip,
                   style: IconButton.styleFrom(
                     backgroundColor: AppColors.background,
                     minimumSize: const Size(32, 32),
@@ -139,12 +152,12 @@ class _ProjectFormSheetState extends State<ProjectFormSheet> {
             const SizedBox(height: AppSpacing.lg),
             AppTextField(
               controller: _nameController,
-              label: 'Project Name',
-              hint: 'e.g. Q1 Marketing Launch',
-              errorText: _nameError,
+              label: l10n.projectNameLabel,
+              hint: l10n.projectNameHint,
+              errorText: _hasNameError ? l10n.validationNameRequired : null,
               onChanged: (_) {
-                if (_nameError != null) {
-                  setState(() => _nameError = null);
+                if (_hasNameError) {
+                  setState(() => _hasNameError = false);
                 }
               },
             ),
@@ -153,13 +166,13 @@ class _ProjectFormSheetState extends State<ProjectFormSheet> {
               children: [
                 Expanded(
                   child: AppDropdown<ProjectCategory>(
-                    label: 'Category',
+                    label: l10n.categoryLabel,
                     value: _category,
                     items: ProjectCategory.values
                         .map(
                           (c) => DropdownMenuItem(
                             value: c,
-                            child: Text(c.label),
+                            child: Text(_categoryLabel(c)),
                           ),
                         )
                         .toList(),
@@ -171,18 +184,15 @@ class _ProjectFormSheetState extends State<ProjectFormSheet> {
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: AppPickerTile(
-                    label: 'Target Date',
-                    valueText: DateTimeUtils.formatShortDate(_dueDate),
+                    label: l10n.targetDateLabel,
+                    valueText: DateTimeUtils.formatShortDate(_dueDate, locale),
                     onTap: _pickDate,
                   ),
                 ),
               ],
             ),
             const SizedBox(height: AppSpacing.lg),
-            AppButton(
-              label: 'Save Project',
-              onPressed: _submit,
-            ),
+            AppButton(label: l10n.saveProjectAction, onPressed: _submit),
           ],
         ),
       ),

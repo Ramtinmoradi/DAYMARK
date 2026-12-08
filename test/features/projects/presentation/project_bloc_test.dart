@@ -94,8 +94,11 @@ void main() {
     },
     expect: () => [
       const ProjectLoading(),
-      isA<ProjectsLoaded>()
-          .having((s) => s.visibleProjects.length, 'visibleProjects', 2),
+      isA<ProjectsLoaded>().having(
+        (s) => s.visibleProjects.length,
+        'visibleProjects',
+        2,
+      ),
       isA<ProjectsLoaded>()
           .having((s) => s.visibleProjects.length, 'visibleProjects', 1)
           .having(

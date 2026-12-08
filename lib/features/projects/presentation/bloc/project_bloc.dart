@@ -15,7 +15,7 @@ class ProjectBloc extends Bloc<ProjectEvent, ProjectState> {
     required this._createProject,
     required this._updateProject,
     required this._deleteProject,
-  })  : super(const ProjectInitial()) {
+  }) : super(const ProjectInitial()) {
     on<ProjectsLoadedEvent>(_onLoaded);
     on<ProjectCategorySelected>(_onCategorySelected);
     on<ProjectCreated>(_onCreated);
@@ -50,8 +50,8 @@ class ProjectBloc extends Bloc<ProjectEvent, ProjectState> {
       final filtered = _selectedCategory == null
           ? current.allProjects
           : current.allProjects
-              .where((p) => p.project.category == _selectedCategory)
-              .toList();
+                .where((p) => p.project.category == _selectedCategory)
+                .toList();
       emit(
         current.copyWith(
           visibleProjects: filtered,
@@ -156,8 +156,8 @@ class ProjectBloc extends Bloc<ProjectEvent, ProjectState> {
         final visible = _selectedCategory == null
             ? overview.projects
             : overview.projects
-                .where((p) => p.project.category == _selectedCategory)
-                .toList();
+                  .where((p) => p.project.category == _selectedCategory)
+                  .toList();
         emit(
           ProjectsLoaded(
             allProjects: overview.projects,

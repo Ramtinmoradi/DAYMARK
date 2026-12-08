@@ -22,11 +22,11 @@ class ProjectsOverviewData extends Equatable {
 
   @override
   List<Object?> get props => [
-        projects,
-        totalTasks,
-        completedTasks,
-        overallProgressPercent,
-      ];
+    projects,
+    totalTasks,
+    completedTasks,
+    overallProgressPercent,
+  ];
 }
 
 class GetAllProjects implements UseCase<ProjectsOverviewData, NoParams> {
@@ -74,8 +74,9 @@ class GetAllProjects implements UseCase<ProjectsOverviewData, NoParams> {
 
     final totalTasks = tasks.length;
     final completedTasks = tasks.where((t) => t.isCompleted).length;
-    final overallPct =
-        totalTasks > 0 ? ((completedTasks / totalTasks) * 100).round() : 0;
+    final overallPct = totalTasks > 0
+        ? ((completedTasks / totalTasks) * 100).round()
+        : 0;
 
     return Success(
       ProjectsOverviewData(

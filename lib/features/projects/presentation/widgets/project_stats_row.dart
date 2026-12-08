@@ -4,6 +4,8 @@ import '../../../../core/design_system/theme/app_colors.dart';
 import '../../../../core/design_system/theme/app_typography.dart';
 import '../../../../core/design_system/tokens/app_radius.dart';
 import '../../../../core/design_system/tokens/app_spacing.dart';
+import '../../../../core/utils/date_time_utils.dart';
+import '../../../../shared/extensions/context_extensions.dart';
 
 class ProjectStatsRow extends StatelessWidget {
   const ProjectStatsRow({
@@ -19,28 +21,32 @@ class ProjectStatsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final locale = context.localeCode;
+    final pctStr = DateTimeUtils.formatInt(progressPercent, locale);
+
     return Row(
       children: [
         Expanded(
           child: _StatCard(
-            value: '$totalTasks',
-            label: 'Total Tasks',
+            value: DateTimeUtils.formatInt(totalTasks, locale),
+            label: l10n.totalTasksLabel,
             valueColor: AppColors.deepNavy,
           ),
         ),
         const SizedBox(width: AppSpacing.md),
         Expanded(
           child: _StatCard(
-            value: '$completedTasks',
-            label: 'Completed',
+            value: DateTimeUtils.formatInt(completedTasks, locale),
+            label: l10n.completedLabel,
             valueColor: AppColors.primaryNavy,
           ),
         ),
         const SizedBox(width: AppSpacing.md),
         Expanded(
           child: _StatCard(
-            value: '$progressPercent%',
-            label: 'Progress',
+            value: locale == 'fa' ? '$pctStr٪' : '$pctStr%',
+            label: l10n.progressLabel,
             valueColor: AppColors.onSoftOrange,
           ),
         ),

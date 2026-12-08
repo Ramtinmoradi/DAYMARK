@@ -22,7 +22,8 @@ class ProjectModel {
       name: name,
       category: json['category']?.toString() ?? 'Product',
       dueDate: json['dueDate']?.toString(),
-      createdAt: json['createdAt']?.toString() ??
+      createdAt:
+          json['createdAt']?.toString() ??
           DateTimeUtils.toIsoDate(DateTimeUtils.today()),
     );
   }
@@ -46,12 +47,12 @@ class ProjectModel {
   final String createdAt;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'category': category,
-        'dueDate': dueDate,
-        'createdAt': createdAt,
-      };
+    'id': id,
+    'name': name,
+    'category': category,
+    'dueDate': dueDate,
+    'createdAt': createdAt,
+  };
 
   ProjectEntity toEntity() {
     return ProjectEntity(

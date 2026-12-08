@@ -5,8 +5,10 @@ import '../../../../core/design_system/theme/app_typography.dart';
 import '../../../../core/design_system/tokens/app_radius.dart';
 import '../../../../core/design_system/tokens/app_spacing.dart';
 import '../../../../core/design_system/widgets/buttons/app_button.dart';
+import '../../../../shared/extensions/context_extensions.dart';
 import '../../../tasks/domain/entities/task.dart';
 import '../../domain/entities/project_with_stats.dart';
+import '../../domain/enums/project_category.dart';
 
 class ProjectDetailsSheet extends StatelessWidget {
   const ProjectDetailsSheet({
@@ -45,6 +47,13 @@ class ProjectDetailsSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final categoryLabel = switch (item.project.category) {
+      ProjectCategory.product => l10n.categoryProduct,
+      ProjectCategory.client => l10n.categoryClient,
+      ProjectCategory.internal => l10n.categoryInternal,
+    };
+
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.surface,
@@ -67,22 +76,19 @@ class ProjectDetailsSheet extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        item.project.category.label,
+                        categoryLabel,
                         style: AppTypography.labelMd.copyWith(
                           color: AppColors.onSurfaceVariant,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        item.project.name,
-                        style: AppTypography.headlineMd,
-                      ),
+                      Text(item.project.name, style: AppTypography.headlineMd),
                     ],
                   ),
                 ),
                 IconButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  tooltip: 'Close project details',
+                  tooltip: l10n.closeProjectDetailsTooltip,
                   style: IconButton.styleFrom(
                     backgroundColor: AppColors.background,
                     minimumSize: const Size(32, 32),
@@ -97,17 +103,14 @@ class ProjectDetailsSheet extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.lg),
             if (item.tasks.isEmpty)
-              const Text(
-                'No tasks in this project yet.',
-                style: AppTypography.bodySm,
-              )
+              Text(l10n.noTasksInProject, style: AppTypography.bodySm)
             else
               ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: 260),
                 child: ListView.separated(
                   shrinkWrap: true,
                   itemCount: item.tasks.length,
-                  separatorBuilder: (_, __) =>
+                  separatorBuilder: (_, _) =>
                       const SizedBox(height: AppSpacing.sm),
                   itemBuilder: (_, index) {
                     final task = item.tasks[index];
@@ -137,7 +140,9 @@ class ProjectDetailsSheet extends StatelessWidget {
                             ),
                             const SizedBox(width: AppSpacing.sm),
                             Text(
-                              task.status.label,
+                              task.isCompleted
+                                  ? l10n.statusCompleted
+                                  : l10n.statusActive,
                               style: AppTypography.labelMd.copyWith(
                                 color: task.isCompleted
                                     ? AppColors.success
@@ -158,7 +163,7 @@ class ProjectDetailsSheet extends StatelessWidget {
               children: [
                 Expanded(
                   child: AppButton(
-                    label: 'Edit Project',
+                    label: l10n.editProjectAction,
                     variant: AppButtonVariant.secondary,
                     onPressed: () {
                       Navigator.of(context).pop();
@@ -169,7 +174,7 @@ class ProjectDetailsSheet extends StatelessWidget {
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: AppButton(
-                    label: 'Delete Project',
+                    label: l10n.deleteProjectAction,
                     variant: AppButtonVariant.destructive,
                     onPressed: () {
                       Navigator.of(context).pop();

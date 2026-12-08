@@ -72,92 +72,100 @@ void main() {
     expect(res.failureOrNull, isA<ValidationFailure>());
   });
 
-  test('DeleteProject moves assigned tasks to Unassigned (projectId = null)', () async {
-    projectRepo.store.add(
-      ProjectEntity(
-        id: 'p1',
-        name: 'Product Strategy',
-        category: ProjectCategory.product,
-        dueDate: DateTime(2026, 12, 12),
-        createdAt: DateTime(2026, 12, 5),
-      ),
-    );
-    taskRepo.store.add(
-      TaskEntity(
-        id: 't1',
-        title: 'Task in p1',
-        description: '',
-        projectId: 'p1',
-        priority: TaskPriority.high,
-        status: TaskStatus.active,
-        dueDate: DateTime(2026, 12, 5),
-        dueTime: '4:00 PM',
-        reminderEnabled: true,
-        reminderOffsetMinutes: 30,
-        createdAt: DateTime(2026, 12, 1),
-        updatedAt: DateTime(2026, 12, 5),
-        subtasks: const [],
-      ),
-    );
+  test(
+    'DeleteProject moves assigned tasks to Unassigned (projectId = null)',
+    () async {
+      projectRepo.store.add(
+        ProjectEntity(
+          id: 'p1',
+          name: 'Product Strategy',
+          category: ProjectCategory.product,
+          dueDate: DateTime(2026, 12, 12),
+          createdAt: DateTime(2026, 12, 5),
+        ),
+      );
+      taskRepo.store.add(
+        TaskEntity(
+          id: 't1',
+          title: 'Task in p1',
+          description: '',
+          projectId: 'p1',
+          priority: TaskPriority.high,
+          status: TaskStatus.active,
+          dueDate: DateTime(2026, 12, 5),
+          dueTime: '4:00 PM',
+          reminderEnabled: true,
+          reminderOffsetMinutes: 30,
+          createdAt: DateTime(2026, 12, 1),
+          updatedAt: DateTime(2026, 12, 5),
+          subtasks: const [],
+        ),
+      );
 
-    final deleteProject = DeleteProject(projectRepo, taskRepo);
-    final res = await deleteProject(const DeleteProjectParams(projectId: 'p1'));
+      final deleteProject = DeleteProject(projectRepo, taskRepo);
+      final res = await deleteProject(
+        const DeleteProjectParams(projectId: 'p1'),
+      );
 
-    expect(res.isSuccess, isTrue);
-    expect(projectRepo.store, isEmpty);
-    expect(taskRepo.store.single.projectId, isNull);
-  });
+      expect(res.isSuccess, isTrue);
+      expect(projectRepo.store, isEmpty);
+      expect(taskRepo.store.single.projectId, isNull);
+    },
+  );
 
-  test('GetAllProjects computes per-project and overall task progress', () async {
-    projectRepo.store.add(
-      ProjectEntity(
-        id: 'p1',
-        name: 'Product Strategy',
-        category: ProjectCategory.product,
-        dueDate: DateTime(2026, 12, 12),
-        createdAt: DateTime(2026, 12, 5),
-      ),
-    );
-    taskRepo.store.addAll([
-      TaskEntity(
-        id: 't1',
-        title: 'Done task',
-        description: '',
-        projectId: 'p1',
-        priority: TaskPriority.low,
-        status: TaskStatus.completed,
-        dueDate: DateTime(2026, 12, 5),
-        dueTime: '9:00 AM',
-        reminderEnabled: false,
-        reminderOffsetMinutes: 30,
-        createdAt: DateTime(2026, 12, 1),
-        updatedAt: DateTime(2026, 12, 5),
-        subtasks: const [],
-      ),
-      TaskEntity(
-        id: 't2',
-        title: 'Active task',
-        description: '',
-        projectId: 'p1',
-        priority: TaskPriority.high,
-        status: TaskStatus.active,
-        dueDate: DateTime(2026, 12, 5),
-        dueTime: '4:00 PM',
-        reminderEnabled: false,
-        reminderOffsetMinutes: 30,
-        createdAt: DateTime(2026, 12, 1),
-        updatedAt: DateTime(2026, 12, 5),
-        subtasks: const [],
-      ),
-    ]);
+  test(
+    'GetAllProjects computes per-project and overall task progress',
+    () async {
+      projectRepo.store.add(
+        ProjectEntity(
+          id: 'p1',
+          name: 'Product Strategy',
+          category: ProjectCategory.product,
+          dueDate: DateTime(2026, 12, 12),
+          createdAt: DateTime(2026, 12, 5),
+        ),
+      );
+      taskRepo.store.addAll([
+        TaskEntity(
+          id: 't1',
+          title: 'Done task',
+          description: '',
+          projectId: 'p1',
+          priority: TaskPriority.low,
+          status: TaskStatus.completed,
+          dueDate: DateTime(2026, 12, 5),
+          dueTime: '9:00 AM',
+          reminderEnabled: false,
+          reminderOffsetMinutes: 30,
+          createdAt: DateTime(2026, 12, 1),
+          updatedAt: DateTime(2026, 12, 5),
+          subtasks: const [],
+        ),
+        TaskEntity(
+          id: 't2',
+          title: 'Active task',
+          description: '',
+          projectId: 'p1',
+          priority: TaskPriority.high,
+          status: TaskStatus.active,
+          dueDate: DateTime(2026, 12, 5),
+          dueTime: '4:00 PM',
+          reminderEnabled: false,
+          reminderOffsetMinutes: 30,
+          createdAt: DateTime(2026, 12, 1),
+          updatedAt: DateTime(2026, 12, 5),
+          subtasks: const [],
+        ),
+      ]);
 
-    final getAll = GetAllProjects(projectRepo, taskRepo);
-    final res = await getAll(const NoParams());
-    expect(res.isSuccess, isTrue);
-    final overview = res.valueOrNull!;
-    expect(overview.totalTasks, 2);
-    expect(overview.completedTasks, 1);
-    expect(overview.overallProgressPercent, 50);
-    expect(overview.projects.single.progressPercent, 50);
-  });
+      final getAll = GetAllProjects(projectRepo, taskRepo);
+      final res = await getAll(const NoParams());
+      expect(res.isSuccess, isTrue);
+      final overview = res.valueOrNull!;
+      expect(overview.totalTasks, 2);
+      expect(overview.completedTasks, 1);
+      expect(overview.overallProgressPercent, 50);
+      expect(overview.projects.single.progressPercent, 50);
+    },
+  );
 }

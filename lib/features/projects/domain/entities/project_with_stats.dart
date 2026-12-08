@@ -26,10 +26,10 @@ class ProjectWithStats extends Equatable {
 
   @override
   List<Object?> get props => [
-        project,
-        tasks,
-        totalTasks,
-        completedTasks,
-        progressPercent,
-      ];
+    project,
+    tasks,
+    totalTasks,
+    completedTasks,
+    progressPercent,
+  ];
 }

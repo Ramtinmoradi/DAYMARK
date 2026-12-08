@@ -29,8 +29,9 @@ class GetProjectDetails
       return const ResultFailure(ProjectNotFoundFailure());
     }
 
-    final projectResult =
-        await _projectRepository.getProjectById(params.projectId);
+    final projectResult = await _projectRepository.getProjectById(
+      params.projectId,
+    );
     if (projectResult.isFailure) {
       return ResultFailure(projectResult.failureOrNull!);
     }

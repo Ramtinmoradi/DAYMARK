@@ -62,8 +62,9 @@ final class ProjectsLoaded extends ProjectState {
       selectedCategory: clearSelectedCategory
           ? null
           : (selectedCategory ?? this.selectedCategory),
-      operationError:
-          clearOperationError ? null : (operationError ?? this.operationError),
+      operationError: clearOperationError
+          ? null
+          : (operationError ?? this.operationError),
       operationSuccessMessage: clearOperationSuccessMessage
           ? null
           : (operationSuccessMessage ?? this.operationSuccessMessage),
@@ -72,15 +73,15 @@ final class ProjectsLoaded extends ProjectState {
 
   @override
   List<Object?> get props => [
-        allProjects,
-        visibleProjects,
-        totalTasks,
-        completedTasks,
-        overallProgressPercent,
-        selectedCategory,
-        operationError,
-        operationSuccessMessage,
-      ];
+    allProjects,
+    visibleProjects,
+    totalTasks,
+    completedTasks,
+    overallProgressPercent,
+    selectedCategory,
+    operationError,
+    operationSuccessMessage,
+  ];
 }
 
 final class ProjectError extends ProjectState {

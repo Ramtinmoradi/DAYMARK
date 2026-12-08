@@ -6,21 +6,22 @@ import '../../../../core/design_system/tokens/app_radius.dart';
 import '../../../../core/design_system/tokens/app_spacing.dart';
 import '../../../../core/design_system/widgets/indicators/project_progress.dart';
 import '../../../../core/utils/date_time_utils.dart';
+import '../../../../shared/extensions/context_extensions.dart';
 import '../../domain/entities/project_with_stats.dart';
+import '../../domain/enums/project_category.dart';
 
 class ProjectCard extends StatelessWidget {
-  const ProjectCard({
-    required this.item,
-    required this.onTap,
-    super.key,
-  });
+  const ProjectCard({required this.item, required this.onTap, super.key});
 
   final ProjectWithStats item;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final locale = context.localeCode;
     final pct = item.progressPercent;
+    final pctStr = DateTimeUtils.formatInt(pct, locale);
     final badgeBg = item.isCompleted
         ? AppColors.successBg
         : (item.isLowProgress ? AppColors.softOrangeBg : AppColors.mutedBlue);
@@ -28,9 +29,17 @@ class ProjectCard extends StatelessWidget {
         ? AppColors.success
         : (item.isLowProgress ? AppColors.onSoftOrange : AppColors.deepNavy);
 
+    final categoryLabel = switch (item.project.category) {
+      ProjectCategory.product => l10n.categoryProduct,
+      ProjectCategory.client => l10n.categoryClient,
+      ProjectCategory.internal => l10n.categoryInternal,
+    };
+
     final dueLabel = item.project.dueDate != null
-        ? 'Due ${DateTimeUtils.formatShortDate(item.project.dueDate!)}'
-        : 'Due TBD';
+        ? l10n.dueDateShort(
+            DateTimeUtils.formatShortDate(item.project.dueDate!, locale),
+          )
+        : l10n.dueTbd;
 
     return Material(
       color: AppColors.surface,
@@ -55,16 +64,13 @@ class ProjectCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          item.project.category.label,
+                          categoryLabel,
                           style: AppTypography.labelMd.copyWith(
                             color: AppColors.onSurfaceVariant,
                           ),
                         ),
                         const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          item.project.name,
-                          style: AppTypography.titleLg,
-                        ),
+                        Text(item.project.name, style: AppTypography.titleLg),
                       ],
                     ),
                   ),
@@ -79,7 +85,7 @@ class ProjectCard extends StatelessWidget {
                       borderRadius: AppRadius.fullAll,
                     ),
                     child: Text(
-                      '$pct%',
+                      locale == 'fa' ? '$pctStr٪' : '$pctStr%',
                       style: AppTypography.monoSm.copyWith(color: badgeFg),
                     ),
                   ),
@@ -95,15 +101,15 @@ class ProjectCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    '${item.completedTasks} / ${item.totalTasks} tasks completed',
+                    l10n.tasksCompletedCount(
+                      DateTimeUtils.formatInt(item.completedTasks, locale),
+                      DateTimeUtils.formatInt(item.totalTasks, locale),
+                    ),
                     style: AppTypography.bodySm.copyWith(
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
-                  Text(
-                    dueLabel,
-                    style: AppTypography.monoSm,
-                  ),
+                  Text(dueLabel, style: AppTypography.monoSm),
                 ],
               ),
             ],

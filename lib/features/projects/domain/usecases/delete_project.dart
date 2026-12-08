@@ -29,8 +29,9 @@ class DeleteProject implements UseCase<void, DeleteProjectParams> {
       return const ResultFailure(ProjectNotFoundFailure());
     }
 
-    final reassignResult =
-        await _taskRepository.moveProjectTasksToUnassigned(params.projectId);
+    final reassignResult = await _taskRepository.moveProjectTasksToUnassigned(
+      params.projectId,
+    );
     if (reassignResult.isFailure) {
       return ResultFailure(
         ProjectDeletionFailure(
