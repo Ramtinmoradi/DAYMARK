@@ -1,0 +1,12 @@
+import '../../../../core/result/result.dart';
+import '../entities/task.dart';
+
+abstract interface class TaskRepository {
+  Future<Result<List<TaskEntity>>> getAllTasks();
+  Future<Result<TaskEntity>> getTaskById(String id);
+  Future<Result<TaskEntity>> createTask(TaskEntity task);
+  Future<Result<TaskEntity>> updateTask(TaskEntity task);
+  Future<Result<void>> deleteTask(String id);
+  Future<Result<List<TaskEntity>>> getTasksByDate(DateTime date);
+  Future<Result<void>> moveProjectTasksToUnassigned(String projectId);
+}
