@@ -19,6 +19,8 @@ abstract final class StorageKeys {
   static const String nextNotificationIdKey = 'next_notification_id';
   static const String reminderPermissionPromptedKey =
       'reminder_permission_prompted';
+  static const String snoozeDurationMinutesKey = 'snooze_duration_minutes';
+  static const String snoozeDeadlinePrefix = 'snooze_deadline_';
 
   /// Version 1: Compatibility marker for existing local data.
   /// Future migrations must preserve records and migrate them individually.
