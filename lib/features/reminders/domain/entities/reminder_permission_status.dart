@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 enum ReminderPermissionState {
+  notRequested,
   granted,
   denied,
   permanentlyDenied,

@@ -52,6 +52,17 @@ class ReminderRepositoryImpl implements ReminderRepository {
     try {
       await _dataSource.initialize();
       final status = await _dataSource.getPermissionStatus();
+      if (status.state == ReminderPermissionState.denied) {
+        final prompted = await hasPromptedForPermission();
+        if (prompted.valueOrNull == false) {
+          return Success(
+            ReminderPermissionInfo(
+              state: ReminderPermissionState.notRequested,
+              exactAlarmsGranted: status.exactAlarmsGranted,
+            ),
+          );
+        }
+      }
       return Success(status);
     } catch (e) {
       return ResultFailure(ReminderFailure(e.toString()));
@@ -62,12 +73,12 @@ class ReminderRepositoryImpl implements ReminderRepository {
   Future<Result<ReminderPermissionInfo>> requestPermissions() async {
     try {
       await _dataSource.initialize();
+      final status = await _dataSource.requestPermissions();
       await _storage.writeBool(
         StorageKeys.remindersBox,
         StorageKeys.reminderPermissionPromptedKey,
         true,
       );
-      final status = await _dataSource.requestPermissions();
       return Success(status);
     } catch (e) {
       return ResultFailure(ReminderFailure(e.toString()));
@@ -104,15 +115,13 @@ class ReminderRepositoryImpl implements ReminderRepository {
   }) async {
     try {
       await _dataSource.initialize();
-      final calc = ReminderTimeCalculator.calculate(
-        task,
-        now: _nowProvider(),
-      );
+      final calc = ReminderTimeCalculator.calculate(task, now: _nowProvider());
 
       if (!calc.isEligible) {
         final existingId = await _idGenerator.getExistingId(task.id);
         if (existingId != null) {
           await _dataSource.cancelNotification(existingId);
+          await _idGenerator.removeId(task.id);
         }
         final status = switch (calc.failureReason!) {
           ReminderCalculationFailureReason.reminderDisabled ||
@@ -123,7 +132,9 @@ class ReminderRepositoryImpl implements ReminderRepository {
           ReminderCalculationFailureReason.inPast =>
             ReminderScheduleStatus.skippedPast,
         };
-        return Success(ReminderScheduleOutcome(taskId: task.id, status: status));
+        return Success(
+          ReminderScheduleOutcome(taskId: task.id, status: status),
+        );
       }
 
       final permission = await _dataSource.getPermissionStatus();
@@ -194,6 +205,7 @@ class ReminderRepositoryImpl implements ReminderRepository {
         for (final id in pendingIds) {
           await _dataSource.cancelNotification(id);
         }
+        await _idGenerator.removeIdsNotIn(const {});
         return const Success(0);
       }
 
@@ -208,6 +220,7 @@ class ReminderRepositoryImpl implements ReminderRepository {
           await _dataSource.cancelNotification(pendingId);
         }
       }
+      await _idGenerator.removeIdsNotIn(desiredById.keys.toSet());
 
       for (final entry in desiredById.entries) {
         await _scheduleComputed(entry.key, entry.value, localeCode);

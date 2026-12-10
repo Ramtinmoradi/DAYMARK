@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:daymark/core/storage/local_storage.dart';
+import 'package:daymark/core/storage/storage_keys.dart';
 import 'package:daymark/features/reminders/data/datasources/local_notification_datasource.dart';
 import 'package:daymark/features/reminders/data/repositories/reminder_repository_impl.dart';
 import 'package:daymark/features/reminders/data/services/notification_id_generator.dart';
@@ -62,7 +63,8 @@ void main() {
     when(() => dataSource.initialize()).thenAnswer((_) async {});
     when(() => dataSource.refreshLocalTimezone()).thenAnswer((_) async {});
     when(() => dataSource.isIOSPlatform).thenReturn(false);
-    when(() => dataSource.getPendingNotificationIds()).thenAnswer((_) async => []);
+    when(() => dataSource.getPendingNotificationIds())
+        .thenAnswer((_) async => []);
     when(() => dataSource.cancelNotification(any())).thenAnswer((_) async {});
     when(
       () => dataSource.scheduleNotification(
@@ -91,37 +93,74 @@ void main() {
     }
   });
 
-  test('syncTaskReminder schedules notification with localized channel and body', () async {
-    when(() => dataSource.getPermissionStatus()).thenAnswer(
-      (_) async => const ReminderPermissionInfo(
-        state: ReminderPermissionState.granted,
-        exactAlarmsGranted: true,
-      ),
-    );
+  test(
+    'syncTaskReminder schedules notification with localized channel and body',
+    () async {
+      when(() => dataSource.getPermissionStatus()).thenAnswer(
+        (_) async => const ReminderPermissionInfo(
+          state: ReminderPermissionState.granted,
+          exactAlarmsGranted: true,
+        ),
+      );
 
-    final result = await repository.syncTaskReminder(
-      makeTask(),
-      localeCode: 'fa',
-    );
+      final result = await repository.syncTaskReminder(
+        makeTask(),
+        localeCode: 'fa',
+      );
 
-    expect(result.isSuccess, isTrue);
-    expect(result.valueOrNull?.status, ReminderScheduleStatus.scheduled);
-    expect(result.valueOrNull?.scheduledAt, DateTime(2026, 12, 10, 10, 30));
+      expect(result.isSuccess, isTrue);
+      expect(result.valueOrNull?.status, ReminderScheduleStatus.scheduled);
+      expect(result.valueOrNull?.scheduledAt, DateTime(2026, 12, 10, 10, 30));
 
-    verify(
-      () => dataSource.scheduleNotification(
-        id: any(named: 'id'),
-        title: 'Submit report',
-        body: any(named: 'body', that: contains('دقیقه تا سررسید')),
-        scheduledLocalDateTime: DateTime(2026, 12, 10, 10, 30),
-        channelName: 'یادآور کارها',
-        channelDescription: any(named: 'channelDescription'),
-        payload: 't_1',
-      ),
-    ).called(1);
-  });
+      verify(
+        () => dataSource.scheduleNotification(
+          id: any(named: 'id'),
+          title: 'Submit report',
+          body: any(named: 'body', that: contains('دقیقه تا سررسید')),
+          scheduledLocalDateTime: DateTime(2026, 12, 10, 10, 30),
+          channelName: 'یادآور کارها',
+          channelDescription: any(named: 'channelDescription'),
+          payload: 't_1',
+        ),
+      ).called(1);
+    },
+  );
 
-  test('syncTaskReminder returns permissionDenied without scheduling when denied', () async {
+  test(
+    'syncTaskReminder returns permissionDenied without scheduling when denied',
+    () async {
+      when(() => dataSource.getPermissionStatus()).thenAnswer(
+        (_) async => const ReminderPermissionInfo(
+          state: ReminderPermissionState.denied,
+          exactAlarmsGranted: false,
+        ),
+      );
+
+      final result = await repository.syncTaskReminder(
+        makeTask(),
+        localeCode: 'en',
+      );
+
+      expect(result.isSuccess, isTrue);
+      expect(
+        result.valueOrNull?.status,
+        ReminderScheduleStatus.permissionDenied,
+      );
+      verifyNever(
+        () => dataSource.scheduleNotification(
+          id: any(named: 'id'),
+          title: any(named: 'title'),
+          body: any(named: 'body'),
+          scheduledLocalDateTime: any(named: 'scheduledLocalDateTime'),
+          channelName: any(named: 'channelName'),
+          channelDescription: any(named: 'channelDescription'),
+          payload: any(named: 'payload'),
+        ),
+      );
+    },
+  );
+
+  test('getPermissionStatus distinguishes not requested from denied', () async {
     when(() => dataSource.getPermissionStatus()).thenAnswer(
       (_) async => const ReminderPermissionInfo(
         state: ReminderPermissionState.denied,
@@ -129,25 +168,46 @@ void main() {
       ),
     );
 
-    final result = await repository.syncTaskReminder(
-      makeTask(),
-      localeCode: 'en',
-    );
+    final result = await repository.getPermissionStatus();
 
     expect(result.isSuccess, isTrue);
-    expect(result.valueOrNull?.status, ReminderScheduleStatus.permissionDenied);
-    verifyNever(
-      () => dataSource.scheduleNotification(
-        id: any(named: 'id'),
-        title: any(named: 'title'),
-        body: any(named: 'body'),
-        scheduledLocalDateTime: any(named: 'scheduledLocalDateTime'),
-        channelName: any(named: 'channelName'),
-        channelDescription: any(named: 'channelDescription'),
-        payload: any(named: 'payload'),
-      ),
-    );
+    expect(result.valueOrNull?.state, ReminderPermissionState.notRequested);
   });
+
+  test(
+    'requestPermissions preserves denied and permanently denied states',
+    () async {
+      when(() => dataSource.requestPermissions()).thenAnswer(
+        (_) async => const ReminderPermissionInfo(
+          state: ReminderPermissionState.denied,
+          exactAlarmsGranted: false,
+        ),
+      );
+
+      final deniedResult = await repository.requestPermissions();
+
+      expect(deniedResult.valueOrNull?.state, ReminderPermissionState.denied);
+      expect(
+        await storage.readBool(
+          StorageKeys.remindersBox,
+          StorageKeys.reminderPermissionPromptedKey,
+        ),
+        isTrue,
+      );
+
+      when(() => dataSource.requestPermissions()).thenAnswer(
+        (_) async => const ReminderPermissionInfo(
+          state: ReminderPermissionState.permanentlyDenied,
+          exactAlarmsGranted: false,
+        ),
+      );
+      final permanentResult = await repository.requestPermissions();
+      expect(
+        permanentResult.valueOrNull?.state,
+        ReminderPermissionState.permanentlyDenied,
+      );
+    },
+  );
 
   test('syncTaskReminder cancels existing notification when task is completed or disabled', () async {
     final existingId = await idGenerator.getOrCreateId('t_1');
@@ -160,6 +220,7 @@ void main() {
     expect(result.isSuccess, isTrue);
     expect(result.valueOrNull?.status, ReminderScheduleStatus.disabled);
     verify(() => dataSource.cancelNotification(existingId)).called(1);
+    expect(await idGenerator.getExistingId('t_1'), isNull);
   });
 
   test('reconcileAllReminders cancels stale pending IDs and schedules active tasks idempotently', () async {
@@ -169,9 +230,9 @@ void main() {
         exactAlarmsGranted: true,
       ),
     );
-    when(() => dataSource.getPendingNotificationIds()).thenAnswer(
-      (_) async => [9999],
-    );
+    final staleId = await idGenerator.getOrCreateId('t_stale');
+    when(() => dataSource.getPendingNotificationIds())
+        .thenAnswer((_) async => [staleId]);
 
     final tasks = [
       makeTask(id: 't_active', title: 'Active', dueTime: '14:00'),
@@ -186,7 +247,8 @@ void main() {
 
     expect(result.isSuccess, isTrue);
     expect(result.valueOrNull, 1);
-    verify(() => dataSource.cancelNotification(9999)).called(1);
+    verify(() => dataSource.cancelNotification(staleId)).called(1);
+    expect(await idGenerator.getExistingId('t_stale'), isNull);
     verify(
       () => dataSource.scheduleNotification(
         id: any(named: 'id'),
@@ -200,31 +262,34 @@ void main() {
     ).called(1);
   });
 
-  test('reconcileAllReminders enforces iOS 60-slot prioritization limit', () async {
-    when(() => dataSource.isIOSPlatform).thenReturn(true);
-    when(() => dataSource.getPermissionStatus()).thenAnswer(
-      (_) async => const ReminderPermissionInfo(
-        state: ReminderPermissionState.granted,
-        exactAlarmsGranted: true,
-      ),
-    );
+  test(
+    'reconcileAllReminders enforces iOS 60-slot prioritization limit',
+    () async {
+      when(() => dataSource.isIOSPlatform).thenReturn(true);
+      when(() => dataSource.getPermissionStatus()).thenAnswer(
+        (_) async => const ReminderPermissionInfo(
+          state: ReminderPermissionState.granted,
+          exactAlarmsGranted: true,
+        ),
+      );
 
-    final tasks = List.generate(
-      70,
-      (i) => makeTask(
-        id: 't_$i',
-        title: 'Task $i',
-        dueDate: DateTime(2026, 12, 11).add(Duration(days: i)),
-        dueTime: '10:00',
-      ),
-    );
+      final tasks = List.generate(
+        70,
+        (i) => makeTask(
+          id: 't_$i',
+          title: 'Task $i',
+          dueDate: DateTime(2026, 12, 11).add(Duration(days: i)),
+          dueTime: '10:00',
+        ),
+      );
 
-    final result = await repository.reconcileAllReminders(
-      tasks,
-      localeCode: 'en',
-    );
+      final result = await repository.reconcileAllReminders(
+        tasks,
+        localeCode: 'en',
+      );
 
-    expect(result.isSuccess, isTrue);
-    expect(result.valueOrNull, 60);
-  });
+      expect(result.isSuccess, isTrue);
+      expect(result.valueOrNull, 60);
+    },
+  );
 }

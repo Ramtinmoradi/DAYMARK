@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
@@ -41,12 +42,19 @@ abstract interface class LocalNotificationDataSource {
 }
 
 class LocalNotificationDataSourceImpl implements LocalNotificationDataSource {
-  LocalNotificationDataSourceImpl({FlutterLocalNotificationsPlugin? plugin})
-    : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+  LocalNotificationDataSourceImpl({
+    FlutterLocalNotificationsPlugin? plugin,
+    Future<TimezoneInfo> Function()? timezoneProvider,
+  }) : _plugin = plugin ?? FlutterLocalNotificationsPlugin(),
+       _timezoneProvider = timezoneProvider ?? FlutterTimezone.getLocalTimezone;
 
   static const String channelId = 'daymark_task_reminders';
+  static const MethodChannel _permissionChannel = MethodChannel(
+    'com.ramtinmoradiii.daymark/notifications',
+  );
 
   final FlutterLocalNotificationsPlugin _plugin;
+  final Future<TimezoneInfo> Function() _timezoneProvider;
   final StreamController<String> _tapController =
       StreamController<String>.broadcast();
 
@@ -124,7 +132,7 @@ class LocalNotificationDataSourceImpl implements LocalNotificationDataSource {
       _timeZonesLoaded = true;
     }
 
-    final timezoneInfo = await FlutterTimezone.getLocalTimezone();
+    final timezoneInfo = await _timezoneProvider();
     final identifier = timezoneInfo.identifier.trim();
     if (identifier.isEmpty) {
       throw StateError('Device returned an empty IANA timezone identifier.');
@@ -214,10 +222,21 @@ class LocalNotificationDataSourceImpl implements LocalNotificationDataSource {
       }
       final granted = await android.requestNotificationsPermission() ?? false;
       final exact = await android.canScheduleExactNotifications() ?? false;
+      if (!granted) {
+        final shouldShowRationale =
+            await _permissionChannel.invokeMethod<bool>(
+              'shouldShowNotificationPermissionRationale',
+            ) ??
+            true;
+        return ReminderPermissionInfo(
+          state: shouldShowRationale
+              ? ReminderPermissionState.denied
+              : ReminderPermissionState.permanentlyDenied,
+          exactAlarmsGranted: exact,
+        );
+      }
       return ReminderPermissionInfo(
-        state: granted
-            ? ReminderPermissionState.granted
-            : ReminderPermissionState.permanentlyDenied,
+        state: ReminderPermissionState.granted,
         exactAlarmsGranted: exact,
       );
     }
@@ -234,16 +253,12 @@ class LocalNotificationDataSourceImpl implements LocalNotificationDataSource {
         );
       }
       final granted =
-          await ios.requestPermissions(
-            alert: true,
-            badge: true,
-            sound: true,
-          ) ??
+          await ios.requestPermissions(alert: true, badge: true, sound: true) ??
           false;
       return ReminderPermissionInfo(
         state: granted
             ? ReminderPermissionState.granted
-            : ReminderPermissionState.permanentlyDenied,
+            : ReminderPermissionState.denied,
         exactAlarmsGranted: true,
       );
     }

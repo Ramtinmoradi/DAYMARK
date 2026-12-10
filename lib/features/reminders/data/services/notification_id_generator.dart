@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import '../../../../core/error/exceptions.dart';
 import '../../../../core/storage/local_storage.dart';
 import '../../../../core/storage/storage_keys.dart';
 
@@ -11,44 +14,98 @@ class NotificationIdGenerator {
   static const int _maxInt32 = 2147483647;
 
   final LocalStorage _storage;
+  Future<void> _allocationQueue = Future<void>.value();
 
   Future<int> getOrCreateId(String taskId) async {
-    final storageKey = '$_keyPrefix$taskId';
-    final existing = await _storage.readInt(
-      StorageKeys.remindersBox,
-      storageKey,
-    );
-    if (existing != null && existing > 0) {
-      return existing;
-    }
+    return _serialized(() async {
+      final storageKey = '$_keyPrefix$taskId';
+      final existing = await _storage.readInt(
+        StorageKeys.remindersBox,
+        storageKey,
+      );
+      if (_isValidId(existing)) {
+        return existing!;
+      }
 
-    var nextId =
-        await _storage.readInt(
-          StorageKeys.remindersBox,
-          StorageKeys.nextNotificationIdKey,
-        ) ??
-        _initialCounter;
-    if (nextId <= 0 || nextId >= _maxInt32) {
-      nextId = _initialCounter;
-    }
+      final entries = await _storage.readIntEntries(StorageKeys.remindersBox);
+      final usedIds = entries.entries
+          .where((entry) => entry.key.startsWith(_keyPrefix))
+          .map((entry) => entry.value)
+          .where(_isValidId)
+          .toSet();
+      var nextId =
+          entries[StorageKeys.nextNotificationIdKey] ?? _initialCounter;
+      if (!_isValidId(nextId)) {
+        nextId = _initialCounter;
+      }
 
-    await _storage.writeInt(StorageKeys.remindersBox, storageKey, nextId);
-    await _storage.writeInt(
-      StorageKeys.remindersBox,
-      StorageKeys.nextNotificationIdKey,
-      nextId + 1,
-    );
-    return nextId;
+      var candidate = nextId;
+      var searchedFromStart = false;
+      while (usedIds.contains(candidate)) {
+        if (candidate >= _maxInt32) {
+          if (searchedFromStart) {
+            throw const StorageException(
+              'No available notification IDs remain.',
+            );
+          }
+          candidate = _initialCounter;
+          searchedFromStart = true;
+        } else {
+          candidate++;
+        }
+      }
+
+      await _storage.writeInt(StorageKeys.remindersBox, storageKey, candidate);
+      await _storage.writeInt(
+        StorageKeys.remindersBox,
+        StorageKeys.nextNotificationIdKey,
+        candidate >= _maxInt32 ? _initialCounter : candidate + 1,
+      );
+      return candidate;
+    });
   }
 
   Future<int?> getExistingId(String taskId) async {
-    return _storage.readInt(StorageKeys.remindersBox, '$_keyPrefix$taskId');
-  }
-
-  Future<void> removeId(String taskId) async {
-    await _storage.deleteRecord(
+    final id = await _storage.readInt(
       StorageKeys.remindersBox,
       '$_keyPrefix$taskId',
     );
+    return _isValidId(id) ? id : null;
   }
+
+  Future<void> removeId(String taskId) async {
+    await _serialized(() async {
+      await _storage.deleteRecord(
+        StorageKeys.remindersBox,
+        '$_keyPrefix$taskId',
+      );
+    });
+  }
+
+  Future<void> removeIdsNotIn(Set<int> retainedIds) async {
+    await _serialized(() async {
+      final entries = await _storage.readIntEntries(StorageKeys.remindersBox);
+      for (final entry in entries.entries) {
+        if (entry.key.startsWith(_keyPrefix) &&
+            !retainedIds.contains(entry.value)) {
+          await _storage.deleteRecord(StorageKeys.remindersBox, entry.key);
+        }
+      }
+    });
+  }
+
+  Future<T> _serialized<T>(Future<T> Function() action) async {
+    final previous = _allocationQueue;
+    final current = Completer<void>();
+    _allocationQueue = current.future;
+    await previous;
+    try {
+      return await action();
+    } finally {
+      current.complete();
+    }
+  }
+
+  bool _isValidId(int? value) =>
+      value != null && value > 0 && value <= _maxInt32;
 }
