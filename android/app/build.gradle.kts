@@ -27,8 +27,11 @@ android {
 
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("debug")
+
             isMinifyEnabled = true
             isShrinkResources = true
+
             proguardFiles(
                 file("${rootProject.layout.buildDirectory.get().asFile}/app/intermediates/default_proguard_files/global/proguard-android-optimize.txt-${com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION}"),
                 "proguard-rules.pro",
