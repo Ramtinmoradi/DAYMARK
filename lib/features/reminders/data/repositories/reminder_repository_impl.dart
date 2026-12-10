@@ -6,8 +6,11 @@ import '../../../../core/storage/local_storage.dart';
 import '../../../../core/storage/storage_keys.dart';
 import '../../../../core/utils/date_time_utils.dart';
 import '../../../tasks/domain/entities/task.dart';
+import '../../domain/entities/notification_interaction.dart';
+import '../../domain/entities/reminder_notification_action.dart';
 import '../../domain/entities/reminder_permission_status.dart';
 import '../../domain/entities/reminder_schedule_result.dart';
+import '../../domain/repositories/reminder_preferences_repository.dart';
 import '../../domain/repositories/reminder_repository.dart';
 import '../../domain/services/reminder_time_calculator.dart';
 import '../datasources/local_notification_datasource.dart';
@@ -18,24 +21,37 @@ class ReminderRepositoryImpl implements ReminderRepository {
     required LocalNotificationDataSource dataSource,
     required NotificationIdGenerator idGenerator,
     required LocalStorage storage,
+    required ReminderPreferencesRepository preferencesRepository,
     DateTime Function()? nowProvider,
   }) : _dataSource = dataSource,
        _idGenerator = idGenerator,
        _storage = storage,
+       _preferencesRepository = preferencesRepository,
        _nowProvider = nowProvider ?? DateTime.now;
 
   final LocalNotificationDataSource _dataSource;
   final NotificationIdGenerator _idGenerator;
   final LocalStorage _storage;
+  final ReminderPreferencesRepository _preferencesRepository;
   final DateTime Function() _nowProvider;
+
+  static const String _snoozeDeadlinePrefix = StorageKeys.snoozeDeadlinePrefix;
 
   @override
   Stream<String> get notificationTapTaskIds =>
       _dataSource.notificationTapPayloads;
 
   @override
+  Stream<NotificationInteraction> get notificationInteractions =>
+      _dataSource.notificationInteractions;
+
+  @override
   Future<String?> consumeInitialNotificationTaskId() =>
       _dataSource.consumeInitialPayload();
+
+  @override
+  Future<NotificationInteraction?> consumeInitialNotificationInteraction() =>
+      _dataSource.consumeInitialInteraction();
 
   @override
   Future<Result<void>> initialize() async {
@@ -115,6 +131,7 @@ class ReminderRepositoryImpl implements ReminderRepository {
   }) async {
     try {
       await _dataSource.initialize();
+      await _clearSnooze(task.id);
       final calc = ReminderTimeCalculator.calculate(task, now: _nowProvider());
 
       if (!calc.isEligible) {
@@ -168,6 +185,7 @@ class ReminderRepositoryImpl implements ReminderRepository {
   Future<Result<void>> cancelTaskReminder(String taskId) async {
     try {
       await _dataSource.initialize();
+      await _clearSnooze(taskId);
       final existingId = await _idGenerator.getExistingId(taskId);
       if (existingId != null) {
         await _dataSource.cancelNotification(existingId);
@@ -176,6 +194,82 @@ class ReminderRepositoryImpl implements ReminderRepository {
       return const Success(null);
     } catch (e) {
       return ResultFailure(ReminderFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Result<ReminderScheduleOutcome>> snoozeTaskReminder(
+    TaskEntity task, {
+    required String localeCode,
+  }) async {
+    try {
+      await _dataSource.initialize();
+      if (task.isCompleted || !task.reminderEnabled) {
+        await _clearSnooze(task.id);
+        final existingId = await _idGenerator.getExistingId(task.id);
+        if (existingId != null) {
+          await _dataSource.cancelNotification(existingId);
+          await _idGenerator.removeId(task.id);
+        }
+        return Success(
+          ReminderScheduleOutcome(
+            taskId: task.id,
+            status: ReminderScheduleStatus.disabled,
+          ),
+        );
+      }
+
+      final permission = await _dataSource.getPermissionStatus();
+      if (!permission.isGranted &&
+          permission.state != ReminderPermissionState.unsupported) {
+        return Success(
+          ReminderScheduleOutcome(
+            taskId: task.id,
+            status: ReminderScheduleStatus.permissionDenied,
+          ),
+        );
+      }
+
+      final durationResult = await _preferencesRepository
+          .getSnoozeDurationMinutes();
+      if (durationResult.isFailure) {
+        return ResultFailure(durationResult.failureOrNull!);
+      }
+      final scheduledAt = _nowProvider().add(
+        Duration(minutes: durationResult.valueOrNull!),
+      );
+      final notificationId = await _idGenerator.getOrCreateId(task.id);
+      await _storage.writeString(
+        StorageKeys.remindersBox,
+        _snoozeDeadlineKey(task.id),
+        scheduledAt.toIso8601String(),
+      );
+
+      try {
+        await _scheduleComputed(
+          notificationId,
+          ComputedTaskReminder(
+            task: task,
+            dueDateTime: task.dueDate,
+            reminderDateTime: scheduledAt,
+          ),
+          localeCode,
+          isSnooze: true,
+        );
+      } catch (_) {
+        await _clearSnooze(task.id);
+        rethrow;
+      }
+
+      return Success(
+        ReminderScheduleOutcome(
+          taskId: task.id,
+          status: ReminderScheduleStatus.scheduled,
+          scheduledAt: scheduledAt,
+        ),
+      );
+    } catch (error) {
+      return ResultFailure(ReminderFailure(error.toString()));
     }
   }
 
@@ -191,11 +285,56 @@ class ReminderRepositoryImpl implements ReminderRepository {
       final maxLimit = _dataSource.isIOSPlatform
           ? AppConstants.maxIosPendingNotifications
           : null;
-      final prioritized = ReminderTimeCalculator.prioritizeUpcoming(
-        tasks,
-        now: _nowProvider(),
-        maxCount: maxLimit,
+      final referenceNow = _nowProvider();
+      final taskById = {for (final task in tasks) task.id: task};
+      final snoozeEntries = await _storage.readStringEntries(
+        StorageKeys.remindersBox,
       );
+      final snoozeByTaskId = <String, DateTime>{};
+
+      for (final entry in snoozeEntries.entries) {
+        if (!entry.key.startsWith(_snoozeDeadlinePrefix)) continue;
+        final taskId = entry.key.substring(_snoozeDeadlinePrefix.length);
+        final task = taskById[taskId];
+        final deadline = DateTime.tryParse(entry.value);
+        if (task == null ||
+            task.isCompleted ||
+            !task.reminderEnabled ||
+            deadline == null ||
+            !deadline.isAfter(referenceNow)) {
+          await _deleteSnooze(taskId);
+          continue;
+        }
+        snoozeByTaskId[taskId] = deadline;
+      }
+
+      final candidates = <ComputedTaskReminder>[];
+      for (final task in tasks) {
+        final snoozeAt = snoozeByTaskId[task.id];
+        if (snoozeAt != null) {
+          candidates.add(
+            ComputedTaskReminder(
+              task: task,
+              dueDateTime: task.dueDate,
+              reminderDateTime: snoozeAt,
+            ),
+          );
+          continue;
+        }
+        final result = ReminderTimeCalculator.calculate(
+          task,
+          now: referenceNow,
+        );
+        if (result.isEligible) {
+          candidates.add(result.computed!);
+        }
+      }
+      candidates.sort(
+        (a, b) => a.reminderDateTime.compareTo(b.reminderDateTime),
+      );
+      final prioritized = maxLimit == null
+          ? candidates
+          : candidates.take(maxLimit).toList();
 
       final permission = await _dataSource.getPermissionStatus();
       final pendingIds = await _dataSource.getPendingNotificationIds();
@@ -235,8 +374,9 @@ class ReminderRepositoryImpl implements ReminderRepository {
   Future<void> _scheduleComputed(
     int id,
     ComputedTaskReminder computed,
-    String localeCode,
-  ) async {
+    String localeCode, {
+    bool isSnooze = false,
+  }) async {
     final task = computed.task;
     final isFa = localeCode == 'fa';
     final channelName = isFa ? 'یادآور کارها' : 'Task Reminders';
@@ -251,7 +391,9 @@ class ReminderRepositoryImpl implements ReminderRepository {
     );
 
     final String timingText;
-    if (offset <= 0) {
+    if (isSnooze) {
+      timingText = isFa ? 'یادآور بعدی' : 'Remind me later';
+    } else if (offset <= 0) {
       timingText = isFa ? 'موعد انجام همین الان' : 'Due now';
     } else if (offset == 60) {
       timingText = isFa ? '۱ ساعت تا سررسید' : 'Due in 1 hour';
@@ -263,6 +405,16 @@ class ReminderRepositoryImpl implements ReminderRepository {
     }
 
     final body = '$timingText · $displayTime';
+    final actions = [
+      ReminderNotificationAction(
+        id: LocalNotificationDataSourceImpl.taskDoneActionId,
+        title: isFa ? 'انجام شد' : 'Done',
+      ),
+      ReminderNotificationAction(
+        id: LocalNotificationDataSourceImpl.taskSnoozeActionId,
+        title: isFa ? 'بعداً یادآوری کن' : 'Remind me later',
+      ),
+    ];
 
     await _dataSource.scheduleNotification(
       id: id,
@@ -272,6 +424,20 @@ class ReminderRepositoryImpl implements ReminderRepository {
       channelName: channelName,
       channelDescription: channelDescription,
       payload: task.id,
+      actions: actions,
     );
   }
+
+  Future<void> _clearSnooze(String taskId) async {
+    await _deleteSnooze(taskId);
+  }
+
+  Future<void> _deleteSnooze(String taskId) async {
+    await _storage.deleteRecord(
+      StorageKeys.remindersBox,
+      _snoozeDeadlineKey(taskId),
+    );
+  }
+
+  String _snoozeDeadlineKey(String taskId) => '$_snoozeDeadlinePrefix$taskId';
 }
