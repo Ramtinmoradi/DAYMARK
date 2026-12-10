@@ -10,8 +10,11 @@ import '../../../../core/storage/local_storage.dart';
 import '../../../../core/storage/storage_keys.dart';
 import '../../../../core/utils/date_time_utils.dart';
 import '../../../projects/data/models/project_model.dart';
+import '../../../projects/domain/enums/project_category.dart';
 import '../../../reminders/domain/repositories/reminder_repository.dart';
 import '../../../tasks/data/models/task_model.dart';
+import '../../../tasks/domain/enums/task_priority.dart';
+import '../../../tasks/domain/enums/task_status.dart';
 import '../../domain/entities/backup_import_summary.dart';
 import '../../domain/repositories/backup_repository.dart';
 
@@ -35,6 +38,25 @@ class _ParsedBackup {
   final bool? hasCompletedOnboarding;
   final String? languageCode;
   final String? acknowledgedUpcomingSignature;
+}
+
+class _SettingSnapshot {
+  const _SettingSnapshot({required this.exists, required this.value});
+
+  final bool exists;
+  final Object? value;
+}
+
+class _BackupSnapshot {
+  const _BackupSnapshot({
+    required this.tasks,
+    required this.projects,
+    required this.settings,
+  });
+
+  final List<Map<String, dynamic>> tasks;
+  final List<Map<String, dynamic>> projects;
+  final Map<String, _SettingSnapshot> settings;
 }
 
 class BackupRepositoryImpl implements BackupRepository {
@@ -121,33 +143,9 @@ class BackupRepositoryImpl implements BackupRepository {
     }
     final data = parsedResult.valueOrNull!;
 
-    // Snapshot existing boxes before mutating so any write error rolls back.
-    List<Map<String, dynamic>> previousTasks = const [];
-    List<Map<String, dynamic>> previousProjects = const [];
-    String? prevDisplayName;
-    bool? prevOnboarding;
-    String? prevLanguage;
-    String? prevUpcomingSig;
-
+    late final _BackupSnapshot snapshot;
     try {
-      previousTasks = await _storage.readAllRecords(StorageKeys.tasksBox);
-      previousProjects = await _storage.readAllRecords(StorageKeys.projectsBox);
-      prevDisplayName = await _storage.readString(
-        StorageKeys.settingsBox,
-        StorageKeys.displayNameKey,
-      );
-      prevOnboarding = await _storage.readBool(
-        StorageKeys.settingsBox,
-        StorageKeys.profileOnboardingCompletedKey,
-      );
-      prevLanguage = await _storage.readString(
-        StorageKeys.settingsBox,
-        StorageKeys.appLanguageCodeKey,
-      );
-      prevUpcomingSig = await _storage.readString(
-        StorageKeys.settingsBox,
-        StorageKeys.acknowledgedUpcomingSignatureKey,
-      );
+      snapshot = await _captureSnapshot();
     } catch (e) {
       return ResultFailure(ErrorMapper.mapExceptionToFailure(e));
     }
@@ -155,7 +153,6 @@ class BackupRepositoryImpl implements BackupRepository {
     try {
       await _storage.clearBox(StorageKeys.tasksBox);
       await _storage.clearBox(StorageKeys.projectsBox);
-      await _storage.clearBox(StorageKeys.settingsBox);
 
       if (data.projects.isNotEmpty) {
         await _storage.writeAllRecords(StorageKeys.projectsBox, {
@@ -203,76 +200,145 @@ class BackupRepositoryImpl implements BackupRepository {
         taskEntities,
         localeCode: resolvedLanguage,
       );
+      if (reconcileResult.isFailure) {
+        throw reconcileResult.failureOrNull!;
+      }
 
       return Success(
         BackupImportSummary(
           taskCount: data.tasks.length,
           projectCount: data.projects.length,
-          reconciledReminderCount: reconcileResult.valueOrNull ?? 0,
+          reconciledReminderCount: reconcileResult.valueOrNull!,
           languageCode: resolvedLanguage,
           displayName: data.displayName,
         ),
       );
     } catch (e) {
-      // Best-effort rollback on failure
       try {
-        await _storage.clearBox(StorageKeys.tasksBox);
-        await _storage.clearBox(StorageKeys.projectsBox);
-        await _storage.clearBox(StorageKeys.settingsBox);
-        if (previousTasks.isNotEmpty) {
-          await _storage.writeAllRecords(StorageKeys.tasksBox, {
-            for (final t in previousTasks)
-              if (t['id'] != null) t['id'].toString(): t,
-          });
-        }
-        if (previousProjects.isNotEmpty) {
-          await _storage.writeAllRecords(StorageKeys.projectsBox, {
-            for (final p in previousProjects)
-              if (p['id'] != null) p['id'].toString(): p,
-          });
-        }
-        if (prevDisplayName != null) {
-          await _storage.writeString(
-            StorageKeys.settingsBox,
-            StorageKeys.displayNameKey,
-            prevDisplayName,
-          );
-        }
-        if (prevOnboarding != null) {
-          await _storage.writeBool(
-            StorageKeys.settingsBox,
-            StorageKeys.profileOnboardingCompletedKey,
-            prevOnboarding,
-          );
-        }
-        if (prevLanguage != null) {
-          await _storage.writeString(
-            StorageKeys.settingsBox,
-            StorageKeys.appLanguageCodeKey,
-            prevLanguage,
-          );
-        }
-        if (prevUpcomingSig != null) {
-          await _storage.writeString(
-            StorageKeys.settingsBox,
-            StorageKeys.acknowledgedUpcomingSignatureKey,
-            prevUpcomingSig,
-          );
-        }
-      } catch (_) {}
+        await _restoreSnapshot(snapshot);
+        await _restorePreviousReminders(snapshot);
+      } catch (rollbackError) {
+        return ResultFailure(
+          BackupRestoreFailure(
+            originalMessage: _failureMessage(e),
+            rollbackMessage: _failureMessage(rollbackError),
+          ),
+        );
+      }
 
       return ResultFailure(ErrorMapper.mapExceptionToFailure(e));
     }
+  }
+
+  Future<_BackupSnapshot> _captureSnapshot() async {
+    final displayName = await _storage.readString(
+      StorageKeys.settingsBox,
+      StorageKeys.displayNameKey,
+    );
+    final onboarding = await _storage.readBool(
+      StorageKeys.settingsBox,
+      StorageKeys.profileOnboardingCompletedKey,
+    );
+    final language = await _storage.readString(
+      StorageKeys.settingsBox,
+      StorageKeys.appLanguageCodeKey,
+    );
+    final signature = await _storage.readString(
+      StorageKeys.settingsBox,
+      StorageKeys.acknowledgedUpcomingSignatureKey,
+    );
+
+    return _BackupSnapshot(
+      tasks: await _storage.readAllRecords(StorageKeys.tasksBox),
+      projects: await _storage.readAllRecords(StorageKeys.projectsBox),
+      settings: {
+        StorageKeys.displayNameKey: _SettingSnapshot(
+          exists: displayName != null,
+          value: displayName,
+        ),
+        StorageKeys.profileOnboardingCompletedKey: _SettingSnapshot(
+          exists: onboarding != null,
+          value: onboarding,
+        ),
+        StorageKeys.appLanguageCodeKey: _SettingSnapshot(
+          exists: language != null,
+          value: language,
+        ),
+        StorageKeys.acknowledgedUpcomingSignatureKey: _SettingSnapshot(
+          exists: signature != null,
+          value: signature,
+        ),
+      },
+    );
+  }
+
+  Future<void> _restoreSnapshot(_BackupSnapshot snapshot) async {
+    await _storage.clearBox(StorageKeys.tasksBox);
+    await _storage.clearBox(StorageKeys.projectsBox);
+    if (snapshot.tasks.isNotEmpty) {
+      await _storage.writeAllRecords(StorageKeys.tasksBox, {
+        for (final task in snapshot.tasks)
+          if (task['id'] != null) task['id'].toString(): task,
+      });
+    }
+    if (snapshot.projects.isNotEmpty) {
+      await _storage.writeAllRecords(StorageKeys.projectsBox, {
+        for (final project in snapshot.projects)
+          if (project['id'] != null) project['id'].toString(): project,
+      });
+    }
+
+    for (final entry in snapshot.settings.entries) {
+      final setting = entry.value;
+      if (!setting.exists) {
+        await _storage.deleteRecord(StorageKeys.settingsBox, entry.key);
+        continue;
+      }
+      switch (entry.key) {
+        case StorageKeys.displayNameKey:
+        case StorageKeys.appLanguageCodeKey:
+        case StorageKeys.acknowledgedUpcomingSignatureKey:
+          await _storage.writeString(
+            StorageKeys.settingsBox,
+            entry.key,
+            setting.value as String,
+          );
+        case StorageKeys.profileOnboardingCompletedKey:
+          await _storage.writeBool(
+            StorageKeys.settingsBox,
+            entry.key,
+            setting.value as bool,
+          );
+      }
+    }
+  }
+
+  Future<void> _restorePreviousReminders(_BackupSnapshot snapshot) async {
+    final tasks = snapshot.tasks
+        .map((record) => TaskModel.fromJson(record).toEntity())
+        .toList();
+    final language =
+        snapshot.settings[StorageKeys.appLanguageCodeKey]?.value as String? ??
+        AppBuildConfig.resolveDefaultLanguageCode();
+    final result = await _reminderRepository.reconcileAllReminders(
+      tasks,
+      localeCode: language,
+    );
+    if (result.isFailure) {
+      throw result.failureOrNull!;
+    }
+  }
+
+  String _failureMessage(Object error) {
+    if (error is Failure) return error.message;
+    return error.toString();
   }
 
   Result<_ParsedBackup> _parseAndValidate(String rawJson) {
     final trimmed = rawJson.trim();
     if (trimmed.isEmpty) {
       return const ResultFailure(
-        BackupValidationFailure(
-          'Backup JSON is empty.',
-          code: 'backup_empty',
-        ),
+        BackupValidationFailure('Backup JSON is empty.', code: 'backup_empty'),
       );
     }
 
@@ -298,14 +364,18 @@ class BackupRepositoryImpl implements BackupRepository {
     }
 
     final map = Map<String, dynamic>.from(decoded);
+    if (map['app'] != AppConstants.appName) {
+      return const ResultFailure(
+        BackupValidationFailure(
+          'Backup belongs to an unsupported application.',
+          code: 'backup_invalid_app',
+        ),
+      );
+    }
     final rawVersion = map['schemaVersion'];
-    final schemaVersion = rawVersion is int
-        ? rawVersion
-        : (rawVersion is num ? rawVersion.toInt() : null);
+    final schemaVersion = rawVersion is int ? rawVersion : null;
 
-    if (schemaVersion == null ||
-        schemaVersion < 1 ||
-        schemaVersion > AppConstants.backupSchemaVersion) {
+    if (schemaVersion != AppConstants.backupSchemaVersion) {
       return const ResultFailure(
         BackupValidationFailure(
           'Unsupported backup schema version.',
@@ -337,6 +407,12 @@ class BackupRepositoryImpl implements BackupRepository {
         );
       }
       try {
+        final invalidReason = _validateProjectJson(
+          Map<String, dynamic>.from(item),
+        );
+        if (invalidReason != null) {
+          return ResultFailure(invalidReason);
+        }
         final model = ProjectModel.fromJson(Map<String, dynamic>.from(item));
         model.toEntity();
         if (!seenProjectIds.add(model.id)) {
@@ -370,6 +446,12 @@ class BackupRepositoryImpl implements BackupRepository {
         );
       }
       try {
+        final invalidReason = _validateTaskJson(
+          Map<String, dynamic>.from(item),
+        );
+        if (invalidReason != null) {
+          return ResultFailure(invalidReason);
+        }
         final model = TaskModel.fromJson(Map<String, dynamic>.from(item));
         model.toEntity();
         if (!seenTaskIds.add(model.id)) {
@@ -391,47 +473,98 @@ class BackupRepositoryImpl implements BackupRepository {
       }
     }
 
+    for (final task in parsedTasks) {
+      if (task.projectId != null && !seenProjectIds.contains(task.projectId)) {
+        return const ResultFailure(
+          BackupValidationFailure(
+            'Backup task references a project that does not exist.',
+            code: 'backup_invalid_relationship',
+          ),
+        );
+      }
+    }
+
     String? displayName;
     bool? hasCompletedOnboarding;
     String? languageCode;
     String? acknowledgedUpcomingSignature;
 
     final rawSettings = map['settings'];
-    if (rawSettings != null) {
-      if (rawSettings is! Map) {
+    if (rawSettings is! Map) {
+      return const ResultFailure(
+        BackupValidationFailure(
+          'Backup settings must be a JSON object.',
+          code: 'backup_invalid_settings',
+        ),
+      );
+    }
+    final settings = Map<String, dynamic>.from(rawSettings);
+    if (!settings.containsKey('displayName') ||
+        !settings.containsKey('hasCompletedOnboarding') ||
+        !settings.containsKey('languageCode')) {
+      return const ResultFailure(
+        BackupValidationFailure(
+          'Backup settings are missing required fields.',
+          code: 'backup_invalid_settings',
+        ),
+      );
+    }
+    final rawName = settings['displayName'];
+    if (rawName != null) {
+      if (rawName is! String || rawName.trim().isEmpty) {
         return const ResultFailure(
           BackupValidationFailure(
-            'Backup settings must be a JSON object.',
+            'Backup display name is invalid.',
             code: 'backup_invalid_settings',
           ),
         );
       }
-      final settings = Map<String, dynamic>.from(rawSettings);
-      final rawName = settings['displayName'];
-      if (rawName != null) {
-        displayName = rawName.toString();
-      }
-      final rawOnboarding = settings['hasCompletedOnboarding'];
-      if (rawOnboarding is bool) {
-        hasCompletedOnboarding = rawOnboarding;
-      }
-      final rawLang = settings['languageCode']?.toString();
-      if (rawLang != null && (rawLang == 'en' || rawLang == 'fa')) {
-        languageCode = rawLang;
-      }
-      final rawSig = settings['acknowledgedUpcomingSignature'];
-      if (rawSig != null) {
-        acknowledgedUpcomingSignature = rawSig.toString();
-      }
+      displayName = rawName.trim();
     }
+    final rawOnboarding = settings['hasCompletedOnboarding'];
+    if (rawOnboarding is! bool) {
+      return const ResultFailure(
+        BackupValidationFailure(
+          'Backup onboarding state is invalid.',
+          code: 'backup_invalid_settings',
+        ),
+      );
+    }
+    hasCompletedOnboarding = rawOnboarding;
+    final rawLang = settings['languageCode'];
+    if (rawLang != 'en' && rawLang != 'fa') {
+      return const ResultFailure(
+        BackupValidationFailure(
+          'Backup language code is invalid.',
+          code: 'backup_invalid_settings',
+        ),
+      );
+    }
+    languageCode = rawLang as String;
+    final rawSig = settings['acknowledgedUpcomingSignature'];
+    if (rawSig != null && rawSig is! String) {
+      return const ResultFailure(
+        BackupValidationFailure(
+          'Backup notification signature is invalid.',
+          code: 'backup_invalid_settings',
+        ),
+      );
+    }
+    acknowledgedUpcomingSignature = rawSig as String?;
 
-    final exportedAtIso =
-        map['exportedAt']?.toString() ??
-        DateTimeUtils.toIsoDate(DateTimeUtils.today());
+    final exportedAtIso = map['exportedAt'];
+    if (exportedAtIso is! String || DateTime.tryParse(exportedAtIso) == null) {
+      return const ResultFailure(
+        BackupValidationFailure(
+          'Backup export timestamp is invalid.',
+          code: 'backup_invalid_timestamp',
+        ),
+      );
+    }
 
     return Success(
       _ParsedBackup(
-        schemaVersion: schemaVersion,
+        schemaVersion: schemaVersion!,
         exportedAtIso: exportedAtIso,
         tasks: parsedTasks,
         projects: parsedProjects,
@@ -441,5 +574,102 @@ class BackupRepositoryImpl implements BackupRepository {
         acknowledgedUpcomingSignature: acknowledgedUpcomingSignature,
       ),
     );
+  }
+
+  BackupValidationFailure? _validateProjectJson(Map<String, dynamic> json) {
+    final id = json['id'];
+    final name = json['name'];
+    final category = json['category'];
+    final dueDate = json['dueDate'];
+    final createdAt = json['createdAt'];
+    if (id is! String ||
+        id.trim().isEmpty ||
+        name is! String ||
+        name.trim().isEmpty ||
+        category is! String ||
+        !ProjectCategory.values.any(
+          (value) => value.label.toLowerCase() == category.toLowerCase(),
+        ) ||
+        (dueDate != null &&
+            (dueDate is! String ||
+                DateTimeUtils.tryParseLocalDate(dueDate) == null)) ||
+        createdAt is! String ||
+        DateTimeUtils.tryParseLocalDate(createdAt) == null) {
+      return const BackupValidationFailure(
+        'Backup contains a malformed project record.',
+        code: 'backup_invalid_project',
+      );
+    }
+    return null;
+  }
+
+  BackupValidationFailure? _validateTaskJson(Map<String, dynamic> json) {
+    final id = json['id'];
+    final title = json['title'];
+    final description = json['description'];
+    final projectId = json['projectId'];
+    final priority = json['priority'];
+    final status = json['status'];
+    final dueDate = json['dueDate'];
+    final dueTime = json['dueTime'];
+    final reminderEnabled = json['reminderEnabled'];
+    final reminderOffset = json['reminderOffsetMinutes'];
+    final createdAt = json['createdAt'];
+    final updatedAt = json['updatedAt'];
+    final subtasks = json['subtasks'];
+
+    if (id is! String ||
+        id.trim().isEmpty ||
+        title is! String ||
+        title.trim().isEmpty ||
+        description is! String ||
+        (projectId != null && projectId is! String) ||
+        priority is! String ||
+        !TaskPriority.values.any(
+          (value) => value.label.toLowerCase() == priority.toLowerCase(),
+        ) ||
+        status is! String ||
+        !TaskStatus.values.any(
+          (value) => value.label.toLowerCase() == status.toLowerCase(),
+        ) ||
+        dueDate is! String ||
+        DateTimeUtils.tryParseLocalDate(dueDate) == null ||
+        dueTime is! String ||
+        DateTimeUtils.tryParseTimeOfDay(dueTime) == null ||
+        reminderEnabled is! bool ||
+        reminderOffset is! int ||
+        !AppConstants.reminderOffsets.contains(reminderOffset) ||
+        createdAt is! String ||
+        DateTimeUtils.tryParseLocalDate(createdAt) == null ||
+        updatedAt is! String ||
+        DateTimeUtils.tryParseLocalDate(updatedAt) == null ||
+        subtasks is! List) {
+      return const BackupValidationFailure(
+        'Backup contains a malformed task record.',
+        code: 'backup_invalid_task',
+      );
+    }
+
+    for (final item in subtasks) {
+      if (item is! Map) {
+        return const BackupValidationFailure(
+          'Backup contains a malformed subtask record.',
+          code: 'backup_invalid_task',
+        );
+      }
+      final subtask = Map<String, dynamic>.from(item);
+      final done = subtask['done'] ?? subtask['isDone'];
+      if (subtask['id'] is! String ||
+          (subtask['id'] as String).trim().isEmpty ||
+          subtask['title'] is! String ||
+          (subtask['title'] as String).trim().isEmpty ||
+          done is! bool) {
+        return const BackupValidationFailure(
+          'Backup contains a malformed subtask record.',
+          code: 'backup_invalid_task',
+        );
+      }
+    }
+    return null;
   }
 }
