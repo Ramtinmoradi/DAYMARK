@@ -1,0 +1,230 @@
+import 'dart:io';
+
+import 'package:daymark/core/storage/local_storage.dart';
+import 'package:daymark/features/reminders/data/datasources/local_notification_datasource.dart';
+import 'package:daymark/features/reminders/data/repositories/reminder_repository_impl.dart';
+import 'package:daymark/features/reminders/data/services/notification_id_generator.dart';
+import 'package:daymark/features/reminders/domain/entities/reminder_permission_status.dart';
+import 'package:daymark/features/reminders/domain/entities/reminder_schedule_result.dart';
+import 'package:daymark/features/tasks/domain/entities/task.dart';
+import 'package:daymark/features/tasks/domain/enums/task_priority.dart';
+import 'package:daymark/features/tasks/domain/enums/task_status.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce/hive.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockLocalNotificationDataSource extends Mock
+    implements LocalNotificationDataSource {}
+
+void main() {
+  late Directory tempDir;
+  late LocalStorage storage;
+  late NotificationIdGenerator idGenerator;
+  late _MockLocalNotificationDataSource dataSource;
+  late ReminderRepositoryImpl repository;
+
+  final now = DateTime(2026, 12, 10, 9, 0);
+
+  TaskEntity makeTask({
+    String id = 't_1',
+    String title = 'Submit report',
+    DateTime? dueDate,
+    String dueTime = '11:00',
+    bool reminderEnabled = true,
+    int reminderOffsetMinutes = 30,
+    TaskStatus status = TaskStatus.active,
+  }) {
+    return TaskEntity(
+      id: id,
+      title: title,
+      description: '',
+      projectId: null,
+      priority: TaskPriority.high,
+      status: status,
+      dueDate: dueDate ?? DateTime(2026, 12, 10),
+      dueTime: dueTime,
+      reminderEnabled: reminderEnabled,
+      reminderOffsetMinutes: reminderOffsetMinutes,
+      createdAt: now,
+      updatedAt: now,
+      subtasks: const [],
+    );
+  }
+
+  setUp(() async {
+    tempDir = await Directory.systemTemp.createTemp('daymark_rem_repo_');
+    Hive.init(tempDir.path);
+    storage = HiveLocalStorageImpl(hive: Hive, skipFlutterInit: true);
+    await storage.init();
+    idGenerator = NotificationIdGenerator(storage);
+    dataSource = _MockLocalNotificationDataSource();
+
+    when(() => dataSource.initialize()).thenAnswer((_) async {});
+    when(() => dataSource.refreshLocalTimezone()).thenAnswer((_) async {});
+    when(() => dataSource.isIOSPlatform).thenReturn(false);
+    when(() => dataSource.getPendingNotificationIds()).thenAnswer((_) async => []);
+    when(() => dataSource.cancelNotification(any())).thenAnswer((_) async {});
+    when(
+      () => dataSource.scheduleNotification(
+        id: any(named: 'id'),
+        title: any(named: 'title'),
+        body: any(named: 'body'),
+        scheduledLocalDateTime: any(named: 'scheduledLocalDateTime'),
+        channelName: any(named: 'channelName'),
+        channelDescription: any(named: 'channelDescription'),
+        payload: any(named: 'payload'),
+      ),
+    ).thenAnswer((_) async {});
+
+    repository = ReminderRepositoryImpl(
+      dataSource: dataSource,
+      idGenerator: idGenerator,
+      storage: storage,
+      nowProvider: () => now,
+    );
+  });
+
+  tearDown(() async {
+    await Hive.close();
+    if (tempDir.existsSync()) {
+      await tempDir.delete(recursive: true);
+    }
+  });
+
+  test('syncTaskReminder schedules notification with localized channel and body', () async {
+    when(() => dataSource.getPermissionStatus()).thenAnswer(
+      (_) async => const ReminderPermissionInfo(
+        state: ReminderPermissionState.granted,
+        exactAlarmsGranted: true,
+      ),
+    );
+
+    final result = await repository.syncTaskReminder(
+      makeTask(),
+      localeCode: 'fa',
+    );
+
+    expect(result.isSuccess, isTrue);
+    expect(result.valueOrNull?.status, ReminderScheduleStatus.scheduled);
+    expect(result.valueOrNull?.scheduledAt, DateTime(2026, 12, 10, 10, 30));
+
+    verify(
+      () => dataSource.scheduleNotification(
+        id: any(named: 'id'),
+        title: 'Submit report',
+        body: any(named: 'body', that: contains('دقیقه تا سررسید')),
+        scheduledLocalDateTime: DateTime(2026, 12, 10, 10, 30),
+        channelName: 'یادآور کارها',
+        channelDescription: any(named: 'channelDescription'),
+        payload: 't_1',
+      ),
+    ).called(1);
+  });
+
+  test('syncTaskReminder returns permissionDenied without scheduling when denied', () async {
+    when(() => dataSource.getPermissionStatus()).thenAnswer(
+      (_) async => const ReminderPermissionInfo(
+        state: ReminderPermissionState.denied,
+        exactAlarmsGranted: false,
+      ),
+    );
+
+    final result = await repository.syncTaskReminder(
+      makeTask(),
+      localeCode: 'en',
+    );
+
+    expect(result.isSuccess, isTrue);
+    expect(result.valueOrNull?.status, ReminderScheduleStatus.permissionDenied);
+    verifyNever(
+      () => dataSource.scheduleNotification(
+        id: any(named: 'id'),
+        title: any(named: 'title'),
+        body: any(named: 'body'),
+        scheduledLocalDateTime: any(named: 'scheduledLocalDateTime'),
+        channelName: any(named: 'channelName'),
+        channelDescription: any(named: 'channelDescription'),
+        payload: any(named: 'payload'),
+      ),
+    );
+  });
+
+  test('syncTaskReminder cancels existing notification when task is completed or disabled', () async {
+    final existingId = await idGenerator.getOrCreateId('t_1');
+
+    final result = await repository.syncTaskReminder(
+      makeTask(status: TaskStatus.completed),
+      localeCode: 'en',
+    );
+
+    expect(result.isSuccess, isTrue);
+    expect(result.valueOrNull?.status, ReminderScheduleStatus.disabled);
+    verify(() => dataSource.cancelNotification(existingId)).called(1);
+  });
+
+  test('reconcileAllReminders cancels stale pending IDs and schedules active tasks idempotently', () async {
+    when(() => dataSource.getPermissionStatus()).thenAnswer(
+      (_) async => const ReminderPermissionInfo(
+        state: ReminderPermissionState.granted,
+        exactAlarmsGranted: true,
+      ),
+    );
+    when(() => dataSource.getPendingNotificationIds()).thenAnswer(
+      (_) async => [9999],
+    );
+
+    final tasks = [
+      makeTask(id: 't_active', title: 'Active', dueTime: '14:00'),
+      makeTask(id: 't_done', title: 'Done', status: TaskStatus.completed),
+      makeTask(id: 't_past', title: 'Past', dueTime: '08:00'),
+    ];
+
+    final result = await repository.reconcileAllReminders(
+      tasks,
+      localeCode: 'en',
+    );
+
+    expect(result.isSuccess, isTrue);
+    expect(result.valueOrNull, 1);
+    verify(() => dataSource.cancelNotification(9999)).called(1);
+    verify(
+      () => dataSource.scheduleNotification(
+        id: any(named: 'id'),
+        title: 'Active',
+        body: any(named: 'body', that: contains('Due in 30 min')),
+        scheduledLocalDateTime: DateTime(2026, 12, 10, 13, 30),
+        channelName: 'Task Reminders',
+        channelDescription: any(named: 'channelDescription'),
+        payload: 't_active',
+      ),
+    ).called(1);
+  });
+
+  test('reconcileAllReminders enforces iOS 60-slot prioritization limit', () async {
+    when(() => dataSource.isIOSPlatform).thenReturn(true);
+    when(() => dataSource.getPermissionStatus()).thenAnswer(
+      (_) async => const ReminderPermissionInfo(
+        state: ReminderPermissionState.granted,
+        exactAlarmsGranted: true,
+      ),
+    );
+
+    final tasks = List.generate(
+      70,
+      (i) => makeTask(
+        id: 't_$i',
+        title: 'Task $i',
+        dueDate: DateTime(2026, 12, 11).add(Duration(days: i)),
+        dueTime: '10:00',
+      ),
+    );
+
+    final result = await repository.reconcileAllReminders(
+      tasks,
+      localeCode: 'en',
+    );
+
+    expect(result.isSuccess, isTrue);
+    expect(result.valueOrNull, 60);
+  });
+}
