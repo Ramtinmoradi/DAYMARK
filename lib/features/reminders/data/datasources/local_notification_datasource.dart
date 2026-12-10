@@ -7,6 +7,8 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../domain/entities/notification_interaction.dart';
+import '../../domain/entities/reminder_notification_action.dart';
 import '../../domain/entities/reminder_permission_status.dart';
 
 abstract interface class LocalNotificationDataSource {
@@ -30,6 +32,7 @@ abstract interface class LocalNotificationDataSource {
     required String channelName,
     required String channelDescription,
     required String payload,
+    required List<ReminderNotificationAction> actions,
   });
 
   Future<void> cancelNotification(int id);
@@ -38,7 +41,11 @@ abstract interface class LocalNotificationDataSource {
 
   Stream<String> get notificationTapPayloads;
 
+  Stream<NotificationInteraction> get notificationInteractions;
+
   Future<String?> consumeInitialPayload();
+
+  Future<NotificationInteraction?> consumeInitialInteraction();
 }
 
 class LocalNotificationDataSourceImpl implements LocalNotificationDataSource {
@@ -48,7 +55,9 @@ class LocalNotificationDataSourceImpl implements LocalNotificationDataSource {
   }) : _plugin = plugin ?? FlutterLocalNotificationsPlugin(),
        _timezoneProvider = timezoneProvider ?? FlutterTimezone.getLocalTimezone;
 
-  static const String channelId = 'daymark_task_reminders';
+  static const String channelId = 'daymark_task_reminders_v2';
+  static const String taskDoneActionId = 'task_done';
+  static const String taskSnoozeActionId = 'task_snooze';
   static const MethodChannel _permissionChannel = MethodChannel(
     'com.ramtinmoradiii.daymark/notifications',
   );
@@ -57,11 +66,15 @@ class LocalNotificationDataSourceImpl implements LocalNotificationDataSource {
   final Future<TimezoneInfo> Function() _timezoneProvider;
   final StreamController<String> _tapController =
       StreamController<String>.broadcast();
+  final StreamController<NotificationInteraction> _interactionController =
+      StreamController<NotificationInteraction>.broadcast();
 
   bool _initialized = false;
   bool _timeZonesLoaded = false;
   String? _initialLaunchPayload;
   bool _initialPayloadConsumed = false;
+  NotificationInteraction? _initialInteraction;
+  bool _initialInteractionConsumed = false;
 
   @override
   bool get isIOSPlatform =>
@@ -72,6 +85,10 @@ class LocalNotificationDataSourceImpl implements LocalNotificationDataSource {
 
   @override
   Stream<String> get notificationTapPayloads => _tapController.stream;
+
+  @override
+  Stream<NotificationInteraction> get notificationInteractions =>
+      _interactionController.stream;
 
   @override
   Future<void> initialize() async {
@@ -100,11 +117,33 @@ class LocalNotificationDataSourceImpl implements LocalNotificationDataSource {
       onDidReceiveNotificationResponse: _handleNotificationResponse,
     );
 
+    if (_isAndroidPlatform) {
+      final android = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      await android?.createNotificationChannel(
+        AndroidNotificationChannel(
+          channelId,
+          'Task Reminders',
+          description: 'Scheduled reminders for upcoming tasks',
+          importance: Importance.high,
+          playSound: true,
+          enableVibration: true,
+          vibrationPattern: Int64List.fromList([0, 250, 150, 250]),
+        ),
+      );
+    }
+
     final launchDetails = await _plugin.getNotificationAppLaunchDetails();
     if (launchDetails?.didNotificationLaunchApp ?? false) {
       final payload = launchDetails?.notificationResponse?.payload;
       if (payload != null && payload.isNotEmpty) {
         _initialLaunchPayload = payload;
+      }
+      final response = launchDetails?.notificationResponse;
+      if (response != null) {
+        _initialInteraction = _toInteraction(response);
       }
     }
 
@@ -113,16 +152,49 @@ class LocalNotificationDataSourceImpl implements LocalNotificationDataSource {
 
   void _handleNotificationResponse(NotificationResponse response) {
     final payload = response.payload;
-    if (payload != null && payload.isNotEmpty) {
+    final interaction = _toInteraction(response);
+    if (interaction != null) {
+      _interactionController.add(interaction);
+    }
+    if (interaction?.type == NotificationInteractionType.tap &&
+        payload != null &&
+        payload.isNotEmpty) {
       _tapController.add(payload);
     }
+  }
+
+  NotificationInteraction? _toInteraction(NotificationResponse response) {
+    final payload = response.payload?.trim();
+    if (payload == null || payload.isEmpty) return null;
+    final type = switch (response.actionId) {
+      null => NotificationInteractionType.tap,
+      taskDoneActionId => NotificationInteractionType.done,
+      taskSnoozeActionId => NotificationInteractionType.snooze,
+      _ => null,
+    };
+    if (type == null) return null;
+    return NotificationInteraction(
+      notificationId: response.id ?? -1,
+      taskId: payload,
+      type: type,
+    );
   }
 
   @override
   Future<String?> consumeInitialPayload() async {
     if (_initialPayloadConsumed) return null;
     _initialPayloadConsumed = true;
+    if (_initialInteraction?.type != NotificationInteractionType.tap) {
+      return null;
+    }
     return _initialLaunchPayload;
+  }
+
+  @override
+  Future<NotificationInteraction?> consumeInitialInteraction() async {
+    if (_initialInteractionConsumed) return null;
+    _initialInteractionConsumed = true;
+    return _initialInteraction;
   }
 
   @override
@@ -284,6 +356,7 @@ class LocalNotificationDataSourceImpl implements LocalNotificationDataSource {
     required String channelName,
     required String channelDescription,
     required String payload,
+    required List<ReminderNotificationAction> actions,
   }) async {
     if (!_initialized) {
       await initialize();
@@ -320,6 +393,19 @@ class LocalNotificationDataSourceImpl implements LocalNotificationDataSource {
         channelDescription: channelDescription,
         importance: Importance.high,
         priority: Priority.high,
+        playSound: true,
+        enableVibration: true,
+        vibrationPattern: Int64List.fromList([0, 250, 150, 250]),
+        actions: actions
+            .map(
+              (action) => AndroidNotificationAction(
+                action.id,
+                action.title,
+                showsUserInterface: true,
+                cancelNotification: false,
+              ),
+            )
+            .toList(),
       ),
       iOS: const DarwinNotificationDetails(
         presentAlert: true,
