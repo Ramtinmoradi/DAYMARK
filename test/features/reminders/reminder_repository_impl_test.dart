@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:daymark/core/result/result.dart';
 import 'package:daymark/core/storage/local_storage.dart';
 import 'package:daymark/core/storage/storage_keys.dart';
 import 'package:daymark/features/reminders/data/datasources/local_notification_datasource.dart';
@@ -7,6 +8,7 @@ import 'package:daymark/features/reminders/data/repositories/reminder_repository
 import 'package:daymark/features/reminders/data/services/notification_id_generator.dart';
 import 'package:daymark/features/reminders/domain/entities/reminder_permission_status.dart';
 import 'package:daymark/features/reminders/domain/entities/reminder_schedule_result.dart';
+import 'package:daymark/features/reminders/domain/repositories/reminder_preferences_repository.dart';
 import 'package:daymark/features/tasks/domain/entities/task.dart';
 import 'package:daymark/features/tasks/domain/enums/task_priority.dart';
 import 'package:daymark/features/tasks/domain/enums/task_status.dart';
@@ -17,14 +19,19 @@ import 'package:mocktail/mocktail.dart';
 class _MockLocalNotificationDataSource extends Mock
     implements LocalNotificationDataSource {}
 
+class _MockReminderPreferencesRepository extends Mock
+    implements ReminderPreferencesRepository {}
+
 void main() {
   late Directory tempDir;
   late LocalStorage storage;
   late NotificationIdGenerator idGenerator;
   late _MockLocalNotificationDataSource dataSource;
+  late _MockReminderPreferencesRepository preferencesRepository;
   late ReminderRepositoryImpl repository;
 
-  final now = DateTime(2026, 12, 10, 9, 0);
+  final initialNow = DateTime(2026, 12, 10, 9, 0);
+  var now = initialNow;
 
   TaskEntity makeTask({
     String id = 't_1',
@@ -46,19 +53,21 @@ void main() {
       dueTime: dueTime,
       reminderEnabled: reminderEnabled,
       reminderOffsetMinutes: reminderOffsetMinutes,
-      createdAt: now,
-      updatedAt: now,
+      createdAt: initialNow,
+      updatedAt: initialNow,
       subtasks: const [],
     );
   }
 
   setUp(() async {
+    now = initialNow;
     tempDir = await Directory.systemTemp.createTemp('daymark_rem_repo_');
     Hive.init(tempDir.path);
     storage = HiveLocalStorageImpl(hive: Hive, skipFlutterInit: true);
     await storage.init();
     idGenerator = NotificationIdGenerator(storage);
     dataSource = _MockLocalNotificationDataSource();
+    preferencesRepository = _MockReminderPreferencesRepository();
 
     when(() => dataSource.initialize()).thenAnswer((_) async {});
     when(() => dataSource.refreshLocalTimezone()).thenAnswer((_) async {});
@@ -75,13 +84,17 @@ void main() {
         channelName: any(named: 'channelName'),
         channelDescription: any(named: 'channelDescription'),
         payload: any(named: 'payload'),
+        actions: any(named: 'actions'),
       ),
     ).thenAnswer((_) async {});
+    when(() => preferencesRepository.getSnoozeDurationMinutes())
+        .thenAnswer((_) async => const Success(30));
 
     repository = ReminderRepositoryImpl(
       dataSource: dataSource,
       idGenerator: idGenerator,
       storage: storage,
+      preferencesRepository: preferencesRepository,
       nowProvider: () => now,
     );
   });
@@ -121,10 +134,107 @@ void main() {
           channelName: 'یادآور کارها',
           channelDescription: any(named: 'channelDescription'),
           payload: 't_1',
+          actions: any(named: 'actions'),
         ),
       ).called(1);
     },
   );
+
+  test(
+    'snooze persists and repeated snoozes reuse the same notification ID',
+    () async {
+      when(() => dataSource.getPermissionStatus()).thenAnswer(
+        (_) async => const ReminderPermissionInfo(
+          state: ReminderPermissionState.granted,
+          exactAlarmsGranted: true,
+        ),
+      );
+
+      final first = await repository.snoozeTaskReminder(
+        makeTask(),
+        localeCode: 'en',
+      );
+      expect(first.isSuccess, isTrue);
+      expect(first.valueOrNull?.scheduledAt, DateTime(2026, 12, 10, 9, 30));
+
+      now = DateTime(2026, 12, 10, 9, 5);
+      final second = await repository.snoozeTaskReminder(
+        makeTask(),
+        localeCode: 'en',
+      );
+      expect(second.isSuccess, isTrue);
+      expect(second.valueOrNull?.scheduledAt, DateTime(2026, 12, 10, 9, 35));
+
+      final capturedIds = verify(
+        () => dataSource.scheduleNotification(
+          id: captureAny(named: 'id'),
+          title: any(named: 'title'),
+          body: any(named: 'body'),
+          scheduledLocalDateTime: any(named: 'scheduledLocalDateTime'),
+          channelName: any(named: 'channelName'),
+          channelDescription: any(named: 'channelDescription'),
+          payload: any(named: 'payload'),
+          actions: any(named: 'actions'),
+        ),
+      ).captured;
+      expect(capturedIds, hasLength(2));
+      expect(capturedIds.first, capturedIds.last);
+      expect(
+        await storage.readString(
+          StorageKeys.remindersBox,
+          '${StorageKeys.snoozeDeadlinePrefix}t_1',
+        ),
+        DateTime(2026, 12, 10, 9, 35).toIso8601String(),
+      );
+    },
+  );
+
+  test('restart reconciliation preserves a future snooze', () async {
+    when(() => dataSource.getPermissionStatus()).thenAnswer(
+      (_) async => const ReminderPermissionInfo(
+        state: ReminderPermissionState.granted,
+        exactAlarmsGranted: true,
+      ),
+    );
+
+    final snooze = await repository.snoozeTaskReminder(
+      makeTask(),
+      localeCode: 'en',
+    );
+    final notificationId = await idGenerator.getExistingId('t_1');
+    expect(snooze.isSuccess, isTrue);
+    expect(notificationId, isNotNull);
+
+    repository = ReminderRepositoryImpl(
+      dataSource: dataSource,
+      idGenerator: NotificationIdGenerator(storage),
+      storage: storage,
+      preferencesRepository: preferencesRepository,
+      nowProvider: () => now,
+    );
+    now = DateTime(2026, 12, 10, 9, 20);
+    when(() => dataSource.getPendingNotificationIds())
+        .thenAnswer((_) async => [notificationId!]);
+
+    final reconcile = await repository.reconcileAllReminders([
+      makeTask(),
+    ], localeCode: 'en');
+
+    expect(reconcile.isSuccess, isTrue);
+    final scheduledTimes = verify(
+      () => dataSource.scheduleNotification(
+        id: notificationId!,
+        title: any(named: 'title'),
+        body: any(named: 'body'),
+        scheduledLocalDateTime: captureAny(named: 'scheduledLocalDateTime'),
+        channelName: any(named: 'channelName'),
+        channelDescription: any(named: 'channelDescription'),
+        payload: any(named: 'payload'),
+        actions: any(named: 'actions'),
+      ),
+    ).captured;
+    expect(scheduledTimes.last, DateTime(2026, 12, 10, 9, 30));
+  });
 
   test(
     'syncTaskReminder returns permissionDenied without scheduling when denied',
@@ -155,6 +265,7 @@ void main() {
           channelName: any(named: 'channelName'),
           channelDescription: any(named: 'channelDescription'),
           payload: any(named: 'payload'),
+          actions: any(named: 'actions'),
         ),
       );
     },
@@ -258,6 +369,7 @@ void main() {
         channelName: 'Task Reminders',
         channelDescription: any(named: 'channelDescription'),
         payload: 't_active',
+        actions: any(named: 'actions'),
       ),
     ).called(1);
   });
