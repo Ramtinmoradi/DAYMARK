@@ -24,4 +24,4 @@ All screens operate exclusively on live Hive data and display clean, intentional
 - Displays the real current month grid with zero task indicator dots when empty, and `No tasks scheduled for <Date>` with a `Schedule a task` shortcut.
 
 ## 7. Profile (`/profile`)
-- Local display name editor, runtime English/Persian (`en`/`fa`) language switcher, notification permission status + `Enable Notifications` / `Open Settings` actions, and **Local Backup & Restore** (JSON export to clipboard & validated JSON import).
+- Local display name editor, runtime English/Persian (`en`/`fa`) language switcher, notification permission status + `Enable Notifications` / `Open Settings` actions, exact-alarm availability status, and **Local Backup & Restore** (platform file export/import with validation and confirmation).

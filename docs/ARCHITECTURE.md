@@ -5,7 +5,7 @@
 DAYMARK maintains strict `Presentation → Domain ← Data` separation:
 - **Domain (`domain/`)**: Pure Dart only — zero imports from `flutter`, `hive`, `go_router`, `flutter_local_notifications`, or `data/`.
 - **Data (`data/`)**: Implements Domain repositories, serializes models, accesses Hive via `LocalStorage`, interfaces with `LocalNotificationDataSource`, and maps exceptions via `ErrorMapper`.
-- **Presentation (`presentation/`)**: Feature BLoCs/Cubits depend exclusively on Domain UseCases (or `ReminderRepository` for permission checks/routing) and emit typed state/status enums localized in the UI layer.
+- **Presentation (`presentation/`)**: Feature BLoCs/Cubits depend exclusively on Domain UseCases and emit typed state/status enums localized in the UI layer.
 
 ## 2. Localization Architecture
 
@@ -18,11 +18,12 @@ DAYMARK maintains strict `Presentation → Domain ← Data` separation:
 ## 3. Local Notifications Architecture (`lib/features/reminders/`)
 
 - **Pure Domain Calculator**: `ReminderTimeCalculator` computes reminder fire times (`0`, `15`, `30`, `60` min offsets) and prioritizes up to `60` soonest reminders on iOS.
-- **Persistent Notification IDs**: `NotificationIdGenerator` stores monotonic collision-free 32-bit integer IDs per task in `daymark_reminders_box`.
+- **Persistent Notification IDs**: `NotificationIdGenerator` serializes allocation, checks persisted IDs, and stores collision-safe positive 32-bit integer IDs per task in `daymark_reminders_box`.
 - **Plugin Adapter**: `LocalNotificationDataSourceImpl` wraps `flutter_local_notifications` (`^23.0.4`), `flutter_timezone`, and `timezone`, supporting exact alarms with automatic `inexactAllowWhileIdle` fallback.
 - **Lifecycle Reconciliation**: `DaymarkApp` (`WidgetsBindingObserver`) runs `ReconcileReminders` on startup and `AppLifecycleState.resumed`, and routes notification taps (warm and cold start) to `/tasks/:id`.
 
 ## 4. Local Backup & Restore (`lib/features/backup/`)
 
 - `BackupRepositoryImpl` exports `tasks`, `projects`, and `settings` as versioned JSON (`schemaVersion: 1`) while excluding device-local `migrationBox` and `remindersBox`.
-- Imports validate JSON structure and reject duplicate IDs before mutating Hive, snapshot existing boxes for rollback on error, and trigger `reconcileAllReminders` after restore.
+- Imports validate the complete schema and task/project relationships before mutating Hive, snapshot existing data and schema-owned settings, restore them on failure, report rollback failures explicitly, and reconcile reminders after a successful restore.
+- `BackupFileService` is a domain interface implemented by a local `file_picker` adapter. The Profile screen uses use cases to select/import and save/export JSON files without cloud services.
