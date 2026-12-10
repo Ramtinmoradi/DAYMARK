@@ -39,16 +39,22 @@ import '../../features/projects/domain/usecases/get_project_details.dart';
 import '../../features/projects/domain/usecases/update_project.dart';
 import '../../features/projects/presentation/bloc/project_bloc.dart';
 import '../../features/reminders/data/datasources/local_notification_datasource.dart';
+import '../../features/reminders/data/repositories/reminder_preferences_repository_impl.dart';
 import '../../features/reminders/data/repositories/reminder_repository_impl.dart';
 import '../../features/reminders/data/services/notification_id_generator.dart';
+import '../../features/reminders/domain/repositories/reminder_preferences_repository.dart';
 import '../../features/reminders/domain/repositories/reminder_repository.dart';
 import '../../features/reminders/domain/usecases/cancel_task_reminder.dart';
 import '../../features/reminders/domain/usecases/get_reminder_permission_status.dart';
+import '../../features/reminders/domain/usecases/get_snooze_duration.dart';
 import '../../features/reminders/domain/usecases/has_prompted_for_reminder_permissions.dart';
 import '../../features/reminders/domain/usecases/open_reminder_settings.dart';
 import '../../features/reminders/domain/usecases/reconcile_reminders.dart';
 import '../../features/reminders/domain/usecases/request_reminder_permissions.dart';
+import '../../features/reminders/domain/usecases/save_snooze_duration.dart';
+import '../../features/reminders/domain/usecases/snooze_task_reminder.dart';
 import '../../features/reminders/domain/usecases/sync_task_reminder.dart';
+import '../../features/reminders/presentation/bloc/reminder_preferences_bloc.dart';
 import '../../features/tasks/data/datasources/task_local_datasource.dart';
 import '../../features/tasks/data/datasources/task_local_datasource_impl.dart';
 import '../../features/tasks/data/repositories/task_repository_impl.dart';
@@ -67,10 +73,13 @@ import '../../features/tasks/domain/usecases/restore_task.dart';
 import '../../features/tasks/domain/usecases/search_tasks.dart';
 import '../../features/tasks/domain/usecases/update_subtask.dart';
 import '../../features/tasks/domain/usecases/update_task.dart';
+import '../../features/tasks/domain/usecases/watch_all_tasks.dart';
 import '../../features/tasks/presentation/bloc/create_task/create_task_bloc.dart';
 import '../../features/tasks/presentation/bloc/task_detail/task_detail_bloc.dart';
 import '../../features/tasks/presentation/bloc/task_list/task_list_bloc.dart';
 import '../locale/app_locale_cubit.dart';
+import '../services/notification_action_handler.dart';
+import '../services/reminder_permission_coordinator.dart';
 
 Future<void> initGetItDependencies(GetIt sl) async {
   // Core (100% offline local storage)
@@ -116,12 +125,17 @@ Future<void> initGetItDependencies(GetIt sl) async {
       dataSource: sl<LocalNotificationDataSource>(),
       idGenerator: sl<NotificationIdGenerator>(),
       storage: sl<LocalStorage>(),
+      preferencesRepository: sl<ReminderPreferencesRepository>(),
     ),
+  );
+  sl.registerLazySingleton<ReminderPreferencesRepository>(
+    () => ReminderPreferencesRepositoryImpl(sl<LocalStorage>()),
   );
   sl.registerLazySingleton<BackupRepository>(
     () => BackupRepositoryImpl(
       storage: sl<LocalStorage>(),
       reminderRepository: sl<ReminderRepository>(),
+      reminderPreferencesRepository: sl<ReminderPreferencesRepository>(),
     ),
   );
   sl.registerLazySingleton<BackupFileService>(() => BackupFileServiceImpl());
@@ -147,6 +161,29 @@ Future<void> initGetItDependencies(GetIt sl) async {
   );
   sl.registerLazySingleton(
     () => OpenReminderSettings(sl<ReminderRepository>()),
+  );
+  sl.registerLazySingleton(
+    () => GetSnoozeDuration(sl<ReminderPreferencesRepository>()),
+  );
+  sl.registerLazySingleton(
+    () => SaveSnoozeDuration(sl<ReminderPreferencesRepository>()),
+  );
+  sl.registerLazySingleton(() => SnoozeTaskReminder(sl<ReminderRepository>()));
+  sl.registerLazySingleton(
+    () => NotificationActionHandler(
+      getTaskById: sl<GetTaskById>(),
+      completeTask: sl<CompleteTask>(),
+      snoozeTaskReminder: sl<SnoozeTaskReminder>(),
+      cancelTaskReminder: sl<CancelTaskReminder>(),
+    ),
+  );
+  sl.registerLazySingleton(
+    () => ReminderPermissionCoordinator(
+      getReminderPermissionStatus: sl<GetReminderPermissionStatus>(),
+      hasPromptedForReminderPermissions:
+          sl<HasPromptedForReminderPermissions>(),
+      requestReminderPermissions: sl<RequestReminderPermissions>(),
+    ),
   );
 
   // Backup UseCases
@@ -179,6 +216,7 @@ Future<void> initGetItDependencies(GetIt sl) async {
   );
   sl.registerLazySingleton(() => GetTaskById(sl<TaskRepository>()));
   sl.registerLazySingleton(() => GetAllTasks(sl<TaskRepository>()));
+  sl.registerLazySingleton(() => WatchAllTasks(sl<TaskRepository>()));
   sl.registerLazySingleton(() => SearchTasks(sl<TaskRepository>()));
   sl.registerLazySingleton(() => FilterTasks(sl<TaskRepository>()));
   sl.registerLazySingleton(
@@ -262,6 +300,7 @@ Future<void> initGetItDependencies(GetIt sl) async {
       completeTask: sl<CompleteTask>(),
       restoreTask: sl<RestoreTask>(),
       markNotificationsRead: sl<MarkNotificationsRead>(),
+      watchAllTasks: sl<WatchAllTasks>(),
     ),
   );
   sl.registerFactory(
@@ -271,6 +310,7 @@ Future<void> initGetItDependencies(GetIt sl) async {
       completeTask: sl<CompleteTask>(),
       restoreTask: sl<RestoreTask>(),
       getAllProjects: sl<GetAllProjects>(),
+      watchAllTasks: sl<WatchAllTasks>(),
     ),
   );
   sl.registerFactory(
@@ -285,20 +325,14 @@ Future<void> initGetItDependencies(GetIt sl) async {
       updateSubtask: sl<UpdateSubtask>(),
       deleteSubtask: sl<DeleteSubtask>(),
       getAllProjects: sl<GetAllProjects>(),
-      getReminderPermissionStatus: sl<GetReminderPermissionStatus>(),
-      hasPromptedForReminderPermissions:
-          sl<HasPromptedForReminderPermissions>(),
-      requestReminderPermissions: sl<RequestReminderPermissions>(),
+      reminderPermissionCoordinator: sl<ReminderPermissionCoordinator>(),
     ),
   );
   sl.registerFactory(
     () => CreateTaskBloc(
       createTask: sl<CreateTask>(),
       getAllProjects: sl<GetAllProjects>(),
-      getReminderPermissionStatus: sl<GetReminderPermissionStatus>(),
-      hasPromptedForReminderPermissions:
-          sl<HasPromptedForReminderPermissions>(),
-      requestReminderPermissions: sl<RequestReminderPermissions>(),
+      reminderPermissionCoordinator: sl<ReminderPermissionCoordinator>(),
     ),
   );
   sl.registerFactory(
@@ -318,6 +352,12 @@ Future<void> initGetItDependencies(GetIt sl) async {
       getUserProfile: sl<GetUserProfile>(),
       saveUserDisplayName: sl<SaveUserDisplayName>(),
       skipProfileOnboarding: sl<SkipProfileOnboarding>(),
+    ),
+  );
+  sl.registerFactory(
+    () => ReminderPreferencesBloc(
+      getSnoozeDuration: sl<GetSnoozeDuration>(),
+      saveSnoozeDuration: sl<SaveSnoozeDuration>(),
     ),
   );
 }
