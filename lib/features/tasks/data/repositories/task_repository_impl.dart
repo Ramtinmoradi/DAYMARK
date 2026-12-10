@@ -14,6 +14,13 @@ class TaskRepositoryImpl implements TaskRepository {
   final TaskLocalDataSource _localDataSource;
 
   @override
+  Stream<List<TaskEntity>> watchAllTasks() {
+    return _localDataSource.watchAllTasks().map(
+      (models) => models.map((model) => model.toEntity()).toList(),
+    );
+  }
+
+  @override
   Future<Result<List<TaskEntity>>> getAllTasks() async {
     try {
       final models = await _localDataSource.getAllTasks();
