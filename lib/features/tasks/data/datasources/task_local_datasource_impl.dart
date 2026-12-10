@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/storage/local_storage.dart';
 import '../../../../core/storage/storage_keys.dart';
@@ -9,6 +11,54 @@ class TaskLocalDataSourceImpl implements TaskLocalDataSource {
   const TaskLocalDataSourceImpl(this._storage);
 
   final LocalStorage _storage;
+
+  @override
+  Stream<List<TaskModel>> watchAllTasks() {
+    late final StreamController<List<TaskModel>> controller;
+    StreamSubscription<void>? storageSubscription;
+    Timer? debounceTimer;
+    var revision = 0;
+
+    Future<void> emitSnapshot() async {
+      final currentRevision = ++revision;
+      debounceTimer?.cancel();
+      debounceTimer = Timer(const Duration(milliseconds: 10), () async {
+        if (currentRevision != revision || controller.isClosed) return;
+        try {
+          final snapshot = await getAllTasks();
+          if (currentRevision == revision && !controller.isClosed) {
+            controller.add(snapshot);
+          }
+        } catch (error) {
+          if (!controller.isClosed) {
+            controller.addError(error);
+          }
+        }
+      });
+    }
+
+    controller = StreamController<List<TaskModel>>(
+      onListen: () {
+        emitSnapshot();
+        storageSubscription = _storage
+            .watchBoxChanges(StorageKeys.tasksBox)
+            .listen(
+              (_) => emitSnapshot(),
+              onError: (Object error, StackTrace stackTrace) {
+                if (!controller.isClosed) {
+                  controller.addError(error, stackTrace);
+                }
+              },
+            );
+      },
+      onCancel: () async {
+        debounceTimer?.cancel();
+        await storageSubscription?.cancel();
+        await controller.close();
+      },
+    );
+    return controller.stream;
+  }
 
   @override
   Future<List<TaskModel>> getAllTasks() async {
