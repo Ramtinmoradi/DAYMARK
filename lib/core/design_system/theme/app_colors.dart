@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 abstract final class AppColors {
-  static const Color primaryNavy = Color(0xFF24364B);
-  static const Color deepNavy = Color(0xFF172638);
+  static const Color primaryNavy = Color(0xFF172639);
+  static const Color deepNavy = Color(0xFF172639);
+  static const Color brandWhite = Color(0xFFF4F5F9);
   static const Color mutedBlue = Color(0xFFDCE5EF);
   static const Color background = Color(0xFFF5F7FA);
   static const Color surface = Color(0xFFFFFFFF);
@@ -10,7 +11,7 @@ abstract final class AppColors {
   static const Color secondaryText = Color(0xFF788596);
   static const Color onSurfaceVariant = Color(0xFF535F6F);
   static const Color border = Color(0xFFE5EAF0);
-  static const Color accentOrange = Color(0xFFD99155);
+  static const Color accentOrange = Color(0xFFDB8E56);
   static const Color softOrangeBg = Color(0xFFF8EBDD);
   static const Color onSoftOrange = Color(0xFF6E3902);
   static const Color success = Color(0xFF1F7A53);

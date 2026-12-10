@@ -10,7 +10,7 @@ abstract final class AppTheme {
     const colorScheme = ColorScheme(
       brightness: Brightness.light,
       primary: AppColors.primaryNavy,
-      onPrimary: AppColors.surface,
+      onPrimary: AppColors.brandWhite,
       primaryContainer: AppColors.mutedBlue,
       onPrimaryContainer: AppColors.deepNavy,
       secondary: AppColors.onSurfaceVariant,
@@ -50,7 +50,11 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: AppColors.background,
       fontFamily: AppTypography.bodyFamily,
       textTheme: textTheme,
-      dividerTheme: const DividerThemeData(color: AppColors.border, thickness: 1, space: 1),
+      dividerTheme: const DividerThemeData(
+        color: AppColors.border,
+        thickness: 1,
+        space: 1,
+      ),
       cardTheme: CardThemeData(
         color: AppColors.surface,
         elevation: 0,
