@@ -1,15 +1,12 @@
 // ignore_for_file: prefer_initializing_formals
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../../app/services/reminder_permission_coordinator.dart';
 import '../../../../../core/error/failures.dart';
 import '../../../../../core/usecase/usecase.dart';
 import '../../../../projects/domain/entities/project.dart';
 import '../../../../projects/domain/usecases/get_all_projects.dart';
 import '../../../../reminders/domain/entities/reminder_schedule_result.dart';
-import '../../../../reminders/domain/usecases/get_reminder_permission_status.dart';
-import '../../../../reminders/domain/usecases/has_prompted_for_reminder_permissions.dart';
-import '../../../../reminders/domain/usecases/request_reminder_permissions.dart';
-import '../../../domain/entities/task.dart';
 import '../../../domain/entities/task_mutation_outcome.dart';
 import '../../../domain/usecases/add_subtask.dart';
 import '../../../domain/usecases/complete_task.dart';
@@ -35,13 +32,8 @@ class TaskDetailBloc extends Bloc<TaskDetailEvent, TaskDetailState> {
     required this._updateSubtask,
     required this._deleteSubtask,
     required this._getAllProjects,
-    required GetReminderPermissionStatus getReminderPermissionStatus,
-    required HasPromptedForReminderPermissions
-    hasPromptedForReminderPermissions,
-    required RequestReminderPermissions requestReminderPermissions,
-  }) : _getReminderPermissionStatus = getReminderPermissionStatus,
-       _hasPromptedForReminderPermissions = hasPromptedForReminderPermissions,
-       _requestReminderPermissions = requestReminderPermissions,
+    required ReminderPermissionCoordinator reminderPermissionCoordinator,
+  }) : _reminderPermissionCoordinator = reminderPermissionCoordinator,
        super(const TaskDetailInitial()) {
     on<TaskDetailLoadedEvent>(_onLoaded);
     on<TaskDetailCompletionToggled>(_onCompletionToggled);
@@ -63,25 +55,7 @@ class TaskDetailBloc extends Bloc<TaskDetailEvent, TaskDetailState> {
   final UpdateSubtask _updateSubtask;
   final DeleteSubtask _deleteSubtask;
   final GetAllProjects _getAllProjects;
-  final GetReminderPermissionStatus _getReminderPermissionStatus;
-  final HasPromptedForReminderPermissions _hasPromptedForReminderPermissions;
-  final RequestReminderPermissions _requestReminderPermissions;
-
-  Future<void> _requestPermissionIfNeeded(TaskEntity task) async {
-    if (!task.reminderEnabled || task.isCompleted) {
-      return;
-    }
-    final permissionResult = await _getReminderPermissionStatus(
-      const NoParams(),
-    );
-    final isGranted = permissionResult.valueOrNull?.isGranted ?? false;
-    final promptedResult = await _hasPromptedForReminderPermissions(
-      const NoParams(),
-    );
-    if (!isGranted && !(promptedResult.valueOrNull ?? false)) {
-      await _requestReminderPermissions(const NoParams());
-    }
-  }
+  final ReminderPermissionCoordinator _reminderPermissionCoordinator;
 
   ReminderScheduleStatus? _reminderStatus(TaskMutationOutcome outcome) {
     if (outcome.reminderFailure != null) {
@@ -126,7 +100,10 @@ class TaskDetailBloc extends Bloc<TaskDetailEvent, TaskDetailState> {
 
     final wasCompleted = current.task.isCompleted;
     if (wasCompleted) {
-      await _requestPermissionIfNeeded(current.task);
+      await _reminderPermissionCoordinator.ensureForReminder(
+        reminderEnabled: current.task.reminderEnabled,
+        isCompleted: current.task.isCompleted,
+      );
     }
 
     final result = wasCompleted
@@ -167,7 +144,10 @@ class TaskDetailBloc extends Bloc<TaskDetailEvent, TaskDetailState> {
     final current = state;
     if (current is! TaskDetailLoaded) return;
 
-    await _requestPermissionIfNeeded(event.task);
+    await _reminderPermissionCoordinator.ensureForReminder(
+      reminderEnabled: event.task.reminderEnabled,
+      isCompleted: event.task.isCompleted,
+    );
     final result = await _updateTask(UpdateTaskParams(task: event.task));
     await result.fold<Future<void>>(
       onFailure: (failure) async => emit(
