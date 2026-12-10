@@ -1,6 +1,7 @@
 import '../models/task_model.dart';
 
 abstract interface class TaskLocalDataSource {
+  Stream<List<TaskModel>> watchAllTasks();
   Future<List<TaskModel>> getAllTasks();
   Future<TaskModel> getTaskById(String id);
   Future<TaskModel> createTask(TaskModel task);
