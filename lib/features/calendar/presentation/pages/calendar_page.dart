@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/router/route_names.dart';
 import '../../../../core/design_system/theme/app_colors.dart';
@@ -25,10 +25,7 @@ import '../widgets/calendar_month_grid.dart';
 class CalendarPage extends StatelessWidget {
   const CalendarPage({super.key});
 
-  Future<void> _openCreateForDate(
-    BuildContext context,
-    DateTime selectedDate,
-  ) async {
+  Future<void> _openCreateForDate(BuildContext context, DateTime selectedDate) async {
     await context.push(
       RoutePaths.createTaskLocation(
         returnTo: RoutePaths.calendar,
@@ -36,24 +33,14 @@ class CalendarPage extends StatelessWidget {
       ),
     );
     if (context.mounted) {
-      context.read<CalendarBloc>().add(
-        CalendarInitialized(initialDate: selectedDate),
-      );
+      context.read<CalendarBloc>().add(CalendarInitialized(initialDate: selectedDate));
     }
   }
 
-  Future<void> _openTaskDetails(
-    BuildContext context,
-    String taskId,
-    DateTime selectedDate,
-  ) async {
-    await context.push(
-      RoutePaths.taskDetailsLocation(taskId, returnTo: RoutePaths.calendar),
-    );
+  Future<void> _openTaskDetails(BuildContext context, String taskId, DateTime selectedDate) async {
+    await context.push(RoutePaths.taskDetailsLocation(taskId, returnTo: RoutePaths.calendar));
     if (context.mounted) {
-      context.read<CalendarBloc>().add(
-        CalendarInitialized(initialDate: selectedDate),
-      );
+      context.read<CalendarBloc>().add(CalendarInitialized(initialDate: selectedDate));
     }
   }
 
@@ -76,9 +63,7 @@ class CalendarPage extends StatelessWidget {
             }
 
             if (state is CalendarLoading || state is CalendarInitial) {
-              return const Center(
-                child: CircularProgressIndicator(color: AppColors.primaryNavy),
-              );
+              return const Center(child: CircularProgressIndicator(color: AppColors.primaryNavy));
             }
 
             if (state is! CalendarLoaded) {
@@ -101,15 +86,12 @@ class CalendarPage extends StatelessWidget {
                     child: CalendarHeader(
                       year: data.year,
                       month: data.month,
-                      onTodayTap: () => context.read<CalendarBloc>().add(
-                        const CalendarTodayRequested(),
-                      ),
-                      onPreviousMonth: () => context.read<CalendarBloc>().add(
-                        const CalendarPreviousMonthRequested(),
-                      ),
-                      onNextMonth: () => context.read<CalendarBloc>().add(
-                        const CalendarNextMonthRequested(),
-                      ),
+                      onTodayTap: () =>
+                          context.read<CalendarBloc>().add(const CalendarTodayRequested()),
+                      onPreviousMonth: () =>
+                          context.read<CalendarBloc>().add(const CalendarPreviousMonthRequested()),
+                      onNextMonth: () =>
+                          context.read<CalendarBloc>().add(const CalendarNextMonthRequested()),
                     ),
                   ),
                 ),
@@ -127,25 +109,19 @@ class CalendarPage extends StatelessWidget {
                         month: data.month,
                         selectedDate: data.selectedDate,
                         tasksByDateKey: data.tasksByDateKey,
-                        onDateSelected: (date) => context
-                            .read<CalendarBloc>()
-                            .add(CalendarDateSelected(date)),
+                        onDateSelected: (date) =>
+                            context.read<CalendarBloc>().add(CalendarDateSelected(date)),
                       ),
                       const SizedBox(height: AppSpacing.xl),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            DateTimeUtils.formatHeaderDate(
-                              data.selectedDate,
-                              locale,
-                            ),
+                            DateTimeUtils.formatHeaderDate(data.selectedDate, locale),
                             style: AppTypography.titleLg,
                           ),
                           Text(
-                            l10n.scheduledCount(
-                              DateTimeUtils.formatInt(dayTasks.length, locale),
-                            ),
+                            l10n.scheduledCount(DateTimeUtils.formatInt(dayTasks.length, locale)),
                             style: AppTypography.monoSm,
                           ),
                         ],
@@ -156,34 +132,23 @@ class CalendarPage extends StatelessWidget {
                           compact: true,
                           icon: Icons.event_busy_outlined,
                           title: l10n.noTasksScheduledFor(
-                            DateTimeUtils.formatShortDate(
-                              data.selectedDate,
-                              locale,
-                            ),
+                            DateTimeUtils.formatShortDate(data.selectedDate, locale),
                           ),
                           message: l10n.noTasksScheduledDesc,
                           actionLabel: l10n.scheduleTaskAction,
-                          onAction: () =>
-                              _openCreateForDate(context, data.selectedDate),
+                          onAction: () => _openCreateForDate(context, data.selectedDate),
                         )
                       else
                         ...dayTasks.map((task) {
                           final projectName = task.projectId != null
-                              ? (data.projectNamesById[task.projectId!] ??
-                                    l10n.unassignedLabel)
+                              ? (data.projectNamesById[task.projectId!] ?? l10n.unassignedLabel)
                               : l10n.unassignedLabel;
                           return Padding(
-                            padding: const EdgeInsets.only(
-                              bottom: AppSpacing.md,
-                            ),
+                            padding: const EdgeInsets.only(bottom: AppSpacing.md),
                             child: _CalendarTaskTile(
                               task: task,
                               projectName: projectName,
-                              onTap: () => _openTaskDetails(
-                                context,
-                                task.id,
-                                data.selectedDate,
-                              ),
+                              onTap: () => _openTaskDetails(context, task.id, data.selectedDate),
                             ),
                           );
                         }),
@@ -200,11 +165,7 @@ class CalendarPage extends StatelessWidget {
 }
 
 class _CalendarTaskTile extends StatelessWidget {
-  const _CalendarTaskTile({
-    required this.task,
-    required this.projectName,
-    required this.onTap,
-  });
+  const _CalendarTaskTile({required this.task, required this.projectName, required this.onTap});
 
   final TaskEntity task;
   final String projectName;
@@ -243,12 +204,8 @@ class _CalendarTaskTile extends StatelessWidget {
                     Text(
                       task.title,
                       style: AppTypography.titleMd.copyWith(
-                        color: isDone
-                            ? AppColors.onSurfaceVariant
-                            : AppColors.mainText,
-                        decoration: isDone
-                            ? TextDecoration.lineThrough
-                            : TextDecoration.none,
+                        color: isDone ? AppColors.onSurfaceVariant : AppColors.mainText,
+                        decoration: isDone ? TextDecoration.lineThrough : TextDecoration.none,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.xs),

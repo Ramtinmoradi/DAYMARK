@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design_system/theme/app_colors.dart';
 import '../../../../core/design_system/theme/app_typography.dart';
@@ -72,9 +72,7 @@ class CalendarDayCell extends StatelessWidget {
               decoration: BoxDecoration(
                 color: bg,
                 shape: BoxShape.circle,
-                border: !isSelected && isToday
-                    ? Border.all(color: AppColors.primaryNavy)
-                    : null,
+                border: !isSelected && isToday ? Border.all(color: AppColors.primaryNavy) : null,
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
