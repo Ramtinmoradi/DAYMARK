@@ -6,12 +6,17 @@ import 'package:daymark/core/result/result.dart';
 import 'package:daymark/core/storage/local_storage.dart';
 import 'package:daymark/core/storage/storage_keys.dart';
 import 'package:daymark/features/backup/data/repositories/backup_repository_impl.dart';
+import 'package:daymark/features/reminders/data/repositories/reminder_preferences_repository_impl.dart';
+import 'package:daymark/features/reminders/domain/repositories/reminder_preferences_repository.dart';
 import 'package:daymark/features/reminders/domain/repositories/reminder_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockReminderRepository extends Mock implements ReminderRepository {}
+
+class _MockReminderPreferencesRepository extends Mock
+    implements ReminderPreferencesRepository {}
 
 class _MockLocalStorage extends Mock implements LocalStorage {}
 
@@ -38,6 +43,7 @@ void main() {
     backupRepo = BackupRepositoryImpl(
       storage: storage,
       reminderRepository: reminderRepo,
+      reminderPreferencesRepository: ReminderPreferencesRepositoryImpl(storage),
       nowProvider: () => DateTime.utc(2026, 12, 10, 12, 0),
     );
   });
@@ -82,6 +88,11 @@ void main() {
       StorageKeys.nextNotificationIdKey,
       500,
     );
+    await storage.writeInt(
+      StorageKeys.remindersBox,
+      StorageKeys.snoozeDurationMinutesKey,
+      15,
+    );
 
     final exportRes = await backupRepo.exportBackupJson();
     expect(exportRes.isSuccess, isTrue);
@@ -91,6 +102,7 @@ void main() {
     expect((decoded['tasks'] as List).length, 1);
     expect((decoded['projects'] as List).length, 1);
     expect((decoded['settings'] as Map)['displayName'], 'Nadia');
+    expect((decoded['settings'] as Map)['snoozeDurationMinutes'], 15);
     expect(decoded.containsKey('reminders'), isFalse);
     expect(decoded.containsKey('migration'), isFalse);
   });
@@ -159,15 +171,36 @@ void main() {
           'settings': {'displayName': null, 'languageCode': 'en'},
         }),
       );
+      final invalidSnooze = await backupRepo.validateBackupJson(
+        jsonEncode({
+          'app': 'DAYMARK',
+          'schemaVersion': 1,
+          'exportedAt': '2026-12-10T12:00:00Z',
+          'tasks': <dynamic>[],
+          'projects': <dynamic>[],
+          'settings': {
+            'displayName': null,
+            'hasCompletedOnboarding': true,
+            'languageCode': 'en',
+            'snoozeDurationMinutes': 7,
+          },
+        }),
+      );
 
       expect(unsupported.isFailure, isTrue);
       expect(missingSettings.isFailure, isTrue);
+      expect(invalidSnooze.isFailure, isTrue);
     },
   );
 
   test(
     'importBackupJson replaces local boxes and reconciles reminders',
     () async {
+      await storage.writeInt(
+        StorageKeys.remindersBox,
+        StorageKeys.snoozeDurationMinutesKey,
+        15,
+      );
       await storage.writeRecord(StorageKeys.tasksBox, 't_old', {
         'id': 't_old',
         'title': 'Old Task',
@@ -243,6 +276,13 @@ void main() {
           StorageKeys.displayNameKey,
         ),
         'Sina',
+      );
+      expect(
+        await storage.readInt(
+          StorageKeys.remindersBox,
+          StorageKeys.snoozeDurationMinutesKey,
+        ),
+        15,
       );
       verify(() => reminderRepo.reconcileAllReminders(any(), localeCode: 'fa'))
           .called(1);
@@ -378,9 +418,11 @@ void main() {
   test('reports original and rollback failures', () async {
     final failingStorage = _MockLocalStorage();
     final failingReminderRepo = _MockReminderRepository();
+    final failingPreferencesRepo = _MockReminderPreferencesRepository();
     final failingBackupRepo = BackupRepositoryImpl(
       storage: failingStorage,
       reminderRepository: failingReminderRepo,
+      reminderPreferencesRepository: failingPreferencesRepo,
       nowProvider: () => DateTime.utc(2026, 12, 10, 12, 0),
     );
     when(() => failingStorage.readAllRecords(any()))
@@ -389,6 +431,10 @@ void main() {
         .thenAnswer((_) async => null);
     when(() => failingStorage.readBool(any(), any()))
         .thenAnswer((_) async => null);
+    when(() => failingStorage.readInt(any(), any()))
+        .thenAnswer((_) async => null);
+    when(() => failingStorage.readStringEntries(any()))
+        .thenAnswer((_) async => const <String, String>{});
     var clearCount = 0;
     when(() => failingStorage.clearBox(any())).thenAnswer((_) async {
       clearCount++;
