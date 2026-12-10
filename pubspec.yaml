@@ -1,7 +1,7 @@
 name: daymark
 description: DAYMARK — Modern professional mobile task management application built with Clean Architecture, BLoC, GoRouter, GetIt, and Hive.
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
   sdk: ^3.14.2
@@ -27,6 +27,9 @@ dependencies:
 
   material_ui: any
   cupertino_ui: any
+  file_picker: ^13.6.1
+  share_plus: ^13.3.1
+  flutter_native_splash: ^2.4.8
 dev_dependencies:
   mocktail: ^1.0.4
   bloc_test: ^10.0.1
@@ -35,13 +38,16 @@ dev_dependencies:
 
   flutter_test:
     sdk: flutter
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   generate: true
   uses-material-design: true
 
   assets:
-    - assets/images/
+    - assets/images/daymark-primary-logo.jpeg
+    - assets/images/daymark-app-icon.jpeg
+    - assets/images/daymark-horizontal-logo.jpeg
     - assets/icons/
 
   # fonts:
@@ -69,3 +75,22 @@ flutter:
   #         weight: 500
   #       - asset: assets/fonts/SourceCodePro-SemiBold.ttf
   #         weight: 600
+
+flutter_native_splash:
+  color: "#F4F5F9"
+  image: assets/images/daymark-primary-logo.jpeg
+  android: true
+  ios: false
+  web: false
+  android_12:
+    color: "#F4F5F9"
+    image: assets/images/daymark-primary-logo.jpeg
+    icon_background_color: "#F4F5F9"
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: assets/images/daymark-app-icon.jpeg
+  adaptive_icon_background: "#172639"
+  adaptive_icon_foreground: assets/images/daymark-app-icon.jpeg
+  min_sdk_android: 21
