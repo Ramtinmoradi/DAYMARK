@@ -1,4 +1,4 @@
-package com.example.daymark
+package com.ramtinmoradiii.daymark
 
 import io.flutter.embedding.android.FlutterActivity
 
