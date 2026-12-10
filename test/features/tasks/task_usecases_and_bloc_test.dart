@@ -1,4 +1,5 @@
 import 'package:bloc_test/bloc_test.dart';
+import 'package:daymark/app/services/reminder_permission_coordinator.dart';
 import 'package:daymark/core/error/failures.dart';
 import 'package:daymark/core/result/result.dart';
 import 'package:daymark/core/usecase/usecase.dart';
@@ -279,13 +280,16 @@ void main() {
             profileRepository: profileRepo,
           ),
           getAllProjects: getAllProjects,
-          getReminderPermissionStatus: GetReminderPermissionStatus(
-            reminderRepo,
+          reminderPermissionCoordinator: ReminderPermissionCoordinator(
+            getReminderPermissionStatus: GetReminderPermissionStatus(
+              reminderRepo,
+            ),
+            hasPromptedForReminderPermissions:
+                HasPromptedForReminderPermissions(reminderRepo),
+            requestReminderPermissions: RequestReminderPermissions(
+              reminderRepo,
+            ),
           ),
-          hasPromptedForReminderPermissions: HasPromptedForReminderPermissions(
-            reminderRepo,
-          ),
-          requestReminderPermissions: RequestReminderPermissions(reminderRepo),
         );
       },
       act: (bloc) => bloc.add(
@@ -371,13 +375,16 @@ void main() {
           updateSubtask: UpdateSubtask(taskRepo),
           deleteSubtask: DeleteSubtask(taskRepo),
           getAllProjects: getAllProjects,
-          getReminderPermissionStatus: GetReminderPermissionStatus(
-            reminderRepo,
+          reminderPermissionCoordinator: ReminderPermissionCoordinator(
+            getReminderPermissionStatus: GetReminderPermissionStatus(
+              reminderRepo,
+            ),
+            hasPromptedForReminderPermissions:
+                HasPromptedForReminderPermissions(reminderRepo),
+            requestReminderPermissions: RequestReminderPermissions(
+              reminderRepo,
+            ),
           ),
-          hasPromptedForReminderPermissions: HasPromptedForReminderPermissions(
-            reminderRepo,
-          ),
-          requestReminderPermissions: RequestReminderPermissions(reminderRepo),
         );
       },
       act: (bloc) async {
