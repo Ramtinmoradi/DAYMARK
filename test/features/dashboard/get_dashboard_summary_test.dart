@@ -102,4 +102,32 @@ void main() {
     );
     expect(retriggered.valueOrNull?.notificationsRead, isFalse);
   });
+
+  test(
+    'shows only today tasks in Today and keeps tomorrow tasks upcoming',
+    () async {
+      final todayTask = makeTask('t_today', 'Today', refDate, '14:00');
+      final tomorrowTask = makeTask(
+        't_tomorrow',
+        'Tomorrow',
+        refDate.add(const Duration(days: 1)),
+        '14:00',
+      );
+      when(() => taskRepo.getAllTasks())
+          .thenAnswer((_) async => Success([todayTask, tomorrowTask]));
+      when(() => dashboardRepo.getAcknowledgedUpcomingSignature())
+          .thenAnswer((_) async => const Success(null));
+
+      final result = await useCase(
+        GetDashboardSummaryParams(referenceDate: refDate),
+      );
+
+      expect(result.valueOrNull?.todayTasks.map((task) => task.id), [
+        't_today',
+      ]);
+      expect(result.valueOrNull?.upcomingDeadlines.map((task) => task.id), [
+        't_tomorrow',
+      ]);
+    },
+  );
 }
