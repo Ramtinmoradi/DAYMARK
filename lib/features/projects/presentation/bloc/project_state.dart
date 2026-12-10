@@ -3,6 +3,12 @@ import 'package:equatable/equatable.dart';
 import '../../domain/entities/project_with_stats.dart';
 import '../../domain/enums/project_category.dart';
 
+enum ProjectSuccessCode {
+  created,
+  updated,
+  deleted,
+}
+
 sealed class ProjectState extends Equatable {
   const ProjectState();
 
@@ -27,7 +33,7 @@ final class ProjectsLoaded extends ProjectState {
     required this.overallProgressPercent,
     this.selectedCategory,
     this.operationError,
-    this.operationSuccessMessage,
+    this.operationSuccessCode,
   });
 
   final List<ProjectWithStats> allProjects;
@@ -37,7 +43,7 @@ final class ProjectsLoaded extends ProjectState {
   final int overallProgressPercent;
   final ProjectCategory? selectedCategory;
   final String? operationError;
-  final String? operationSuccessMessage;
+  final ProjectSuccessCode? operationSuccessCode;
 
   ProjectsLoaded copyWith({
     List<ProjectWithStats>? allProjects,
@@ -49,8 +55,8 @@ final class ProjectsLoaded extends ProjectState {
     bool clearSelectedCategory = false,
     String? operationError,
     bool clearOperationError = false,
-    String? operationSuccessMessage,
-    bool clearOperationSuccessMessage = false,
+    ProjectSuccessCode? operationSuccessCode,
+    bool clearOperationSuccessCode = false,
   }) {
     return ProjectsLoaded(
       allProjects: allProjects ?? this.allProjects,
@@ -65,9 +71,9 @@ final class ProjectsLoaded extends ProjectState {
       operationError: clearOperationError
           ? null
           : (operationError ?? this.operationError),
-      operationSuccessMessage: clearOperationSuccessMessage
+      operationSuccessCode: clearOperationSuccessCode
           ? null
-          : (operationSuccessMessage ?? this.operationSuccessMessage),
+          : (operationSuccessCode ?? this.operationSuccessCode),
     );
   }
 
@@ -80,7 +86,7 @@ final class ProjectsLoaded extends ProjectState {
     overallProgressPercent,
     selectedCategory,
     operationError,
-    operationSuccessMessage,
+    operationSuccessCode,
   ];
 }
 

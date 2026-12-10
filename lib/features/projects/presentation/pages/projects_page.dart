@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/router/route_names.dart';
 import '../../../../core/design_system/theme/app_colors.dart';
@@ -44,12 +44,7 @@ class ProjectsPage extends StatelessWidget {
       context,
       item: item,
       onTaskTap: (task) async {
-        await context.push(
-          RoutePaths.taskDetailsLocation(
-            task.id,
-            returnTo: RoutePaths.projects,
-          ),
-        );
+        await context.push(RoutePaths.taskDetailsLocation(task.id, returnTo: RoutePaths.projects));
         if (context.mounted) {
           context.read<ProjectBloc>().add(const ProjectsLoadedEvent());
         }
@@ -61,11 +56,7 @@ class ProjectsPage extends StatelessWidget {
           onSave: (name, category, dueDate) {
             context.read<ProjectBloc>().add(
               ProjectUpdated(
-                item.project.copyWith(
-                  name: name,
-                  category: category,
-                  dueDate: dueDate,
-                ),
+                item.project.copyWith(name: name, category: category, dueDate: dueDate),
               ),
             );
           },
@@ -112,8 +103,13 @@ class ProjectsPage extends StatelessWidget {
             if (state is ProjectsLoaded) {
               if (state.operationError != null) {
                 context.showDaymarkToast(state.operationError!, isError: true);
-              } else if (state.operationSuccessMessage != null) {
-                context.showDaymarkToast(state.operationSuccessMessage!);
+              } else if (state.operationSuccessCode != null) {
+                final msg = switch (state.operationSuccessCode!) {
+                  ProjectSuccessCode.created => l10n.projectCreated,
+                  ProjectSuccessCode.updated => l10n.projectUpdated,
+                  ProjectSuccessCode.deleted => l10n.projectDeleted,
+                };
+                context.showDaymarkToast(msg);
               }
             }
           },
@@ -127,26 +123,16 @@ class ProjectsPage extends StatelessWidget {
                     AppSpacing.xl,
                     AppSpacing.md,
                   ),
-                  sliver: SliverToBoxAdapter(
-                    child: _buildHeader(context, state),
-                  ),
+                  sliver: SliverToBoxAdapter(child: _buildHeader(context, state)),
                 ),
                 if (state is ProjectError)
                   SliverPadding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.xl,
-                    ),
-                    sliver: SliverToBoxAdapter(
-                      child: StorageErrorBanner(message: state.message),
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+                    sliver: SliverToBoxAdapter(child: StorageErrorBanner(message: state.message)),
                   )
                 else if (state is ProjectLoading || state is ProjectInitial)
                   const SliverFillRemaining(
-                    child: Center(
-                      child: CircularProgressIndicator(
-                        color: AppColors.primaryNavy,
-                      ),
-                    ),
+                    child: Center(child: CircularProgressIndicator(color: AppColors.primaryNavy)),
                   )
                 else if (state is ProjectsLoaded)
                   SliverPadding(
@@ -171,21 +157,19 @@ class ProjectsPage extends StatelessWidget {
                               AppFilterChip(
                                 label: l10n.allLabel,
                                 isSelected: state.selectedCategory == null,
-                                onSelected: () => context
-                                    .read<ProjectBloc>()
-                                    .add(const ProjectCategorySelected(null)),
+                                onSelected: () => context.read<ProjectBloc>().add(
+                                  const ProjectCategorySelected(null),
+                                ),
                               ),
                               ...ProjectCategory.values.map(
                                 (cat) => Padding(
-                                  padding: const EdgeInsetsDirectional.only(
-                                    start: AppSpacing.sm,
-                                  ),
+                                  padding: const EdgeInsetsDirectional.only(start: AppSpacing.sm),
                                   child: AppFilterChip(
                                     label: _categoryLabel(context, cat),
                                     isSelected: state.selectedCategory == cat,
-                                    onSelected: () => context
-                                        .read<ProjectBloc>()
-                                        .add(ProjectCategorySelected(cat)),
+                                    onSelected: () => context.read<ProjectBloc>().add(
+                                      ProjectCategorySelected(cat),
+                                    ),
                                   ),
                                 ),
                               ),
@@ -206,9 +190,7 @@ class ProjectsPage extends StatelessWidget {
                         else
                           ...state.visibleProjects.map(
                             (item) => Padding(
-                              padding: const EdgeInsets.only(
-                                bottom: AppSpacing.md,
-                              ),
+                              padding: const EdgeInsets.only(bottom: AppSpacing.md),
                               child: ProjectCard(
                                 item: item,
                                 onTap: () => _openProjectDetails(context, item),

@@ -58,7 +58,7 @@ class ProjectBloc extends Bloc<ProjectEvent, ProjectState> {
           selectedCategory: _selectedCategory,
           clearSelectedCategory: _selectedCategory == null,
           clearOperationError: true,
-          clearOperationSuccessMessage: true,
+          clearOperationSuccessCode: true,
         ),
       );
       return;
@@ -83,7 +83,7 @@ class ProjectBloc extends Bloc<ProjectEvent, ProjectState> {
         emit(
           current.copyWith(
             operationError: result.failureOrNull?.message,
-            clearOperationSuccessMessage: true,
+            clearOperationSuccessCode: true,
           ),
         );
       } else {
@@ -91,7 +91,7 @@ class ProjectBloc extends Bloc<ProjectEvent, ProjectState> {
       }
       return;
     }
-    await _reloadAndEmit(emit, successMessage: 'Project created');
+    await _reloadAndEmit(emit, successCode: ProjectSuccessCode.created);
   }
 
   Future<void> _onUpdated(
@@ -107,7 +107,7 @@ class ProjectBloc extends Bloc<ProjectEvent, ProjectState> {
         emit(
           current.copyWith(
             operationError: result.failureOrNull?.message,
-            clearOperationSuccessMessage: true,
+            clearOperationSuccessCode: true,
           ),
         );
       } else {
@@ -115,7 +115,7 @@ class ProjectBloc extends Bloc<ProjectEvent, ProjectState> {
       }
       return;
     }
-    await _reloadAndEmit(emit, successMessage: 'Project updated');
+    await _reloadAndEmit(emit, successCode: ProjectSuccessCode.updated);
   }
 
   Future<void> _onDeleted(
@@ -131,7 +131,7 @@ class ProjectBloc extends Bloc<ProjectEvent, ProjectState> {
         emit(
           current.copyWith(
             operationError: result.failureOrNull?.message,
-            clearOperationSuccessMessage: true,
+            clearOperationSuccessCode: true,
           ),
         );
       } else {
@@ -139,15 +139,12 @@ class ProjectBloc extends Bloc<ProjectEvent, ProjectState> {
       }
       return;
     }
-    await _reloadAndEmit(
-      emit,
-      successMessage: 'Project deleted. Tasks moved to Unassigned.',
-    );
+    await _reloadAndEmit(emit, successCode: ProjectSuccessCode.deleted);
   }
 
   Future<void> _reloadAndEmit(
     Emitter<ProjectState> emit, {
-    String? successMessage,
+    ProjectSuccessCode? successCode,
   }) async {
     final result = await _getAllProjects(const NoParams());
     result.fold(
@@ -166,7 +163,7 @@ class ProjectBloc extends Bloc<ProjectEvent, ProjectState> {
             completedTasks: overview.completedTasks,
             overallProgressPercent: overview.overallProgressPercent,
             selectedCategory: _selectedCategory,
-            operationSuccessMessage: successMessage,
+            operationSuccessCode: successCode,
           ),
         );
       },

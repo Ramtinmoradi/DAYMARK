@@ -16,7 +16,9 @@ class DeleteProjectParams extends Equatable {
 }
 
 /// Deletes a project and safely moves all associated tasks to Unassigned
-/// (`projectId = null`) so tasks never become orphaned or inaccessible.
+/// (`projectId = null`). If deleting the project fails after task reassignment,
+/// the moved tasks are rolled back to their original project to prevent a
+/// partial/inconsistent state.
 class DeleteProject implements UseCase<void, DeleteProjectParams> {
   const DeleteProject(this._projectRepository, this._taskRepository);
 
@@ -41,6 +43,15 @@ class DeleteProject implements UseCase<void, DeleteProjectParams> {
       );
     }
 
-    return _projectRepository.deleteProject(params.projectId);
+    final movedTaskIds = reassignResult.valueOrNull ?? const <String>[];
+    final deleteResult = await _projectRepository.deleteProject(
+      params.projectId,
+    );
+
+    if (deleteResult.isFailure && movedTaskIds.isNotEmpty) {
+      await _taskRepository.restoreTasksProject(movedTaskIds, params.projectId);
+    }
+
+    return deleteResult;
   }
 }
