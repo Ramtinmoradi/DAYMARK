@@ -46,6 +46,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileTitle => 'Profile';
 
   @override
+  String get aboutDaymarkTitle => 'About DAYMARK';
+
+  @override
+  String get aboutDaymarkDescription =>
+      'A local-first task manager designed to keep your plans private and available offline.';
+
+  @override
   String get displayNameLabel => 'Display Name';
 
   @override
@@ -703,6 +710,49 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reminderScheduledLabel => 'Reminder scheduled';
 
   @override
+  String get reminderPermissionTitle => 'Notifications';
+
+  @override
+  String get reminderPermissionStatusLoading =>
+      'Checking notification permission...';
+
+  @override
+  String get reminderPermissionNotRequested =>
+      'Notifications have not been enabled.';
+
+  @override
+  String get reminderPermissionGranted => 'Notifications are enabled.';
+
+  @override
+  String get reminderPermissionDenied => 'Notification access was denied.';
+
+  @override
+  String get reminderPermissionPermanentlyDenied =>
+      'Notification access is blocked. Open system settings to enable it.';
+
+  @override
+  String get reminderPermissionUnsupported =>
+      'Notifications are unavailable on this platform.';
+
+  @override
+  String get reminderExactAlarmUnavailable =>
+      'Exact alarms are unavailable; reminders will use the system fallback.';
+
+  @override
+  String get reminderEnableNotifications => 'Enable Notifications';
+
+  @override
+  String get reminderPermissionStatusError =>
+      'Unable to check notification permission.';
+
+  @override
+  String get reminderPermissionActionError =>
+      'Unable to update notification permission.';
+
+  @override
+  String get reminderSyncError => 'Unable to synchronize local reminders.';
+
+  @override
   String get backupRestoreTitle => 'Local Backup & Restore';
 
   @override
@@ -710,10 +760,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Export or restore your tasks, projects, and settings offline as JSON.';
 
   @override
-  String get exportBackupAction => 'Export Backup JSON';
+  String get exportBackupAction => 'Save Backup File';
 
   @override
-  String get restoreBackupAction => 'Restore from JSON';
+  String get restoreBackupAction => 'Import Backup File';
 
   @override
   String get copyBackupAction => 'Copy JSON';
@@ -749,6 +799,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupEmptyError => 'Please paste backup JSON first.';
+
+  @override
+  String get saveBackupFileDialog => 'Save DAYMARK backup';
+
+  @override
+  String get backupFileSavedToast => 'Backup file saved.';
+
+  @override
+  String get backupFilePickError => 'Unable to select a backup file.';
+
+  @override
+  String get backupFileSaveError => 'Unable to save the backup file.';
 
   @override
   String get validationTaskTitleRequired => 'Please enter a task title.';

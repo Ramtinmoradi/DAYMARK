@@ -46,6 +46,13 @@ class AppLocalizationsFa extends AppLocalizations {
   String get profileTitle => 'پروفایل';
 
   @override
+  String get aboutDaymarkTitle => 'درباره DAYMARK';
+
+  @override
+  String get aboutDaymarkDescription =>
+      'مدیر کار آفلاین و محلی برای حفظ حریم خصوصی و دسترسی به برنامه‌ها بدون اینترنت.';
+
+  @override
   String get displayNameLabel => 'نام نمایشی';
 
   @override
@@ -704,6 +711,47 @@ class AppLocalizationsFa extends AppLocalizations {
   String get reminderScheduledLabel => 'یادآور زمان‌بندی شد';
 
   @override
+  String get reminderPermissionTitle => 'اعلان‌ها';
+
+  @override
+  String get reminderPermissionStatusLoading => 'در حال بررسی مجوز اعلان‌ها...';
+
+  @override
+  String get reminderPermissionNotRequested => 'اعلان‌ها فعال نشده‌اند.';
+
+  @override
+  String get reminderPermissionGranted => 'اعلان‌ها فعال هستند.';
+
+  @override
+  String get reminderPermissionDenied => 'دسترسی به اعلان‌ها رد شده است.';
+
+  @override
+  String get reminderPermissionPermanentlyDenied =>
+      'دسترسی به اعلان‌ها مسدود است. برای فعال‌سازی به تنظیمات دستگاه بروید.';
+
+  @override
+  String get reminderPermissionUnsupported =>
+      'اعلان‌ها در این پلتفرم در دسترس نیستند.';
+
+  @override
+  String get reminderExactAlarmUnavailable =>
+      'هشدار دقیق در دسترس نیست؛ یادآورها با روش جایگزین سیستم زمان‌بندی می‌شوند.';
+
+  @override
+  String get reminderEnableNotifications => 'فعال‌سازی اعلان‌ها';
+
+  @override
+  String get reminderPermissionStatusError =>
+      'بررسی مجوز اعلان‌ها امکان‌پذیر نشد.';
+
+  @override
+  String get reminderPermissionActionError =>
+      'به‌روزرسانی مجوز اعلان‌ها امکان‌پذیر نشد.';
+
+  @override
+  String get reminderSyncError => 'همگام‌سازی یادآورها امکان‌پذیر نشد.';
+
+  @override
   String get backupRestoreTitle => 'پشتیبان‌گیری و بازیابی محلی';
 
   @override
@@ -711,10 +759,10 @@ class AppLocalizationsFa extends AppLocalizations {
       'خروجی یا بازیابی آفلاین کارها، پروژه‌ها و تنظیمات در قالب JSON.';
 
   @override
-  String get exportBackupAction => 'خروجی JSON پشتیبان';
+  String get exportBackupAction => 'ذخیره فایل پشتیبان';
 
   @override
-  String get restoreBackupAction => 'بازیابی از JSON';
+  String get restoreBackupAction => 'ورود فایل پشتیبان';
 
   @override
   String get copyBackupAction => 'کپی JSON';
@@ -752,6 +800,18 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get backupEmptyError => 'لطفاً ابتدا متن JSON پشتیبان را وارد کنید.';
+
+  @override
+  String get saveBackupFileDialog => 'ذخیره پشتیبان DAYMARK';
+
+  @override
+  String get backupFileSavedToast => 'فایل پشتیبان ذخیره شد.';
+
+  @override
+  String get backupFilePickError => 'انتخاب فایل پشتیبان امکان‌پذیر نشد.';
+
+  @override
+  String get backupFileSaveError => 'ذخیره فایل پشتیبان امکان‌پذیر نشد.';
 
   @override
   String get validationTaskTitleRequired => 'لطفاً عنوان کار را وارد کنید.';

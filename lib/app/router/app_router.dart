@@ -34,7 +34,10 @@ import '../di/injection.dart';
 import 'route_names.dart';
 
 class AppRouter {
-  AppRouter({String initialLocation = RoutePaths.today}) : router = _createRouter(initialLocation);
+  AppRouter({String initialLocation = RoutePaths.today})
+    : router = _createRouter(initialLocation);
+
+  AppRouter.withRouter(this.router);
 
   final GoRouter router;
 
@@ -73,7 +76,8 @@ class AppRouter {
           path: RoutePaths.welcome,
           name: RouteNames.welcome,
           builder: (context, state) => BlocProvider(
-            create: (_) => getIt<ProfileBloc>()..add(const ProfileLoadedEvent()),
+            create: (_) =>
+                getIt<ProfileBloc>()..add(const ProfileLoadedEvent()),
             child: const WelcomeNamePage(),
           ),
         ),
@@ -81,7 +85,8 @@ class AppRouter {
           path: RoutePaths.profile,
           name: RouteNames.profile,
           builder: (context, state) => BlocProvider(
-            create: (_) => getIt<ProfileBloc>()..add(const ProfileLoadedEvent()),
+            create: (_) =>
+                getIt<ProfileBloc>()..add(const ProfileLoadedEvent()),
             child: const ProfilePage(),
           ),
         ),
@@ -96,7 +101,9 @@ class AppRouter {
                   path: RoutePaths.today,
                   name: RouteNames.today,
                   builder: (context, state) => BlocProvider(
-                    create: (_) => getIt<DashboardBloc>()..add(const DashboardLoadedEvent()),
+                    create: (_) =>
+                        getIt<DashboardBloc>()
+                          ..add(const DashboardLoadedEvent()),
                     child: const TodayDashboardPage(),
                   ),
                 ),
@@ -108,7 +115,8 @@ class AppRouter {
                   path: RoutePaths.tasks,
                   name: RouteNames.tasks,
                   builder: (context, state) => BlocProvider(
-                    create: (_) => getIt<TaskListBloc>()..add(const TaskListLoadedEvent()),
+                    create: (_) =>
+                        getIt<TaskListBloc>()..add(const TaskListLoadedEvent()),
                     child: const AllTasksPage(),
                   ),
                 ),
@@ -120,7 +128,8 @@ class AppRouter {
                   path: RoutePaths.projects,
                   name: RouteNames.projects,
                   builder: (context, state) => BlocProvider(
-                    create: (_) => getIt<ProjectBloc>()..add(const ProjectsLoadedEvent()),
+                    create: (_) =>
+                        getIt<ProjectBloc>()..add(const ProjectsLoadedEvent()),
                     child: const ProjectsPage(),
                   ),
                 ),
@@ -132,7 +141,8 @@ class AppRouter {
                   path: RoutePaths.calendar,
                   name: RouteNames.calendar,
                   builder: (context, state) => BlocProvider(
-                    create: (_) => getIt<CalendarBloc>()..add(const CalendarInitialized()),
+                    create: (_) =>
+                        getIt<CalendarBloc>()..add(const CalendarInitialized()),
                     child: const CalendarPage(),
                   ),
                 ),
@@ -144,12 +154,20 @@ class AppRouter {
           path: RoutePaths.createTask,
           name: RouteNames.createTask,
           builder: (context, state) {
-            final returnTo = _sanitizeReturnTo(state.uri.queryParameters['returnTo']);
-            final initialDate = DateTimeUtils.tryParseLocalDate(state.uri.queryParameters['date']);
+            final returnTo = _sanitizeReturnTo(
+              state.uri.queryParameters['returnTo'],
+            );
+            final initialDate = DateTimeUtils.tryParseLocalDate(
+              state.uri.queryParameters['date'],
+            );
             return BlocProvider(
               create: (_) =>
-                  getIt<CreateTaskBloc>()..add(CreateTaskInitialized(initialDate: initialDate)),
-              child: CreateTaskPage(returnTo: returnTo, initialDate: initialDate),
+                  getIt<CreateTaskBloc>()
+                    ..add(CreateTaskInitialized(initialDate: initialDate)),
+              child: CreateTaskPage(
+                returnTo: returnTo,
+                initialDate: initialDate,
+              ),
             );
           },
         ),
@@ -158,9 +176,12 @@ class AppRouter {
           name: RouteNames.taskDetails,
           builder: (context, state) {
             final id = state.pathParameters['id'] ?? '';
-            final returnTo = _sanitizeReturnTo(state.uri.queryParameters['returnTo']);
+            final returnTo = _sanitizeReturnTo(
+              state.uri.queryParameters['returnTo'],
+            );
             return BlocProvider(
-              create: (_) => getIt<TaskDetailBloc>()..add(TaskDetailLoadedEvent(id)),
+              create: (_) =>
+                  getIt<TaskDetailBloc>()..add(TaskDetailLoadedEvent(id)),
               child: TaskDetailsPage(taskId: id, returnTo: returnTo),
             );
           },
@@ -176,7 +197,10 @@ class _PrimaryShell extends StatelessWidget {
   final StatefulNavigationShell navigationShell;
 
   void _onTabSelected(BuildContext context, int index) {
-    navigationShell.goBranch(index, initialLocation: index == navigationShell.currentIndex);
+    navigationShell.goBranch(
+      index,
+      initialLocation: index == navigationShell.currentIndex,
+    );
   }
 
   @override

@@ -2,9 +2,13 @@ import 'package:get_it/get_it.dart';
 
 import '../../core/storage/local_storage.dart';
 import '../../features/backup/data/repositories/backup_repository_impl.dart';
+import '../../features/backup/data/services/backup_file_service_impl.dart';
 import '../../features/backup/domain/repositories/backup_repository.dart';
+import '../../features/backup/domain/services/backup_file_service.dart';
 import '../../features/backup/domain/usecases/export_backup_json.dart';
 import '../../features/backup/domain/usecases/import_backup_json.dart';
+import '../../features/backup/domain/usecases/pick_backup_file.dart';
+import '../../features/backup/domain/usecases/save_backup_file.dart';
 import '../../features/backup/domain/usecases/validate_backup_json.dart';
 import '../../features/calendar/domain/usecases/get_tasks_for_calendar_date.dart';
 import '../../features/calendar/domain/usecases/get_tasks_for_calendar_month.dart';
@@ -40,6 +44,7 @@ import '../../features/reminders/data/services/notification_id_generator.dart';
 import '../../features/reminders/domain/repositories/reminder_repository.dart';
 import '../../features/reminders/domain/usecases/cancel_task_reminder.dart';
 import '../../features/reminders/domain/usecases/get_reminder_permission_status.dart';
+import '../../features/reminders/domain/usecases/has_prompted_for_reminder_permissions.dart';
 import '../../features/reminders/domain/usecases/open_reminder_settings.dart';
 import '../../features/reminders/domain/usecases/reconcile_reminders.dart';
 import '../../features/reminders/domain/usecases/request_reminder_permissions.dart';
@@ -119,6 +124,7 @@ Future<void> initGetItDependencies(GetIt sl) async {
       reminderRepository: sl<ReminderRepository>(),
     ),
   );
+  sl.registerLazySingleton<BackupFileService>(() => BackupFileServiceImpl());
 
   // Reminder UseCases
   sl.registerLazySingleton(() => SyncTaskReminder(sl<ReminderRepository>()));
@@ -134,6 +140,9 @@ Future<void> initGetItDependencies(GetIt sl) async {
     () => RequestReminderPermissions(sl<ReminderRepository>()),
   );
   sl.registerLazySingleton(
+    () => HasPromptedForReminderPermissions(sl<ReminderRepository>()),
+  );
+  sl.registerLazySingleton(
     () => GetReminderPermissionStatus(sl<ReminderRepository>()),
   );
   sl.registerLazySingleton(
@@ -144,26 +153,28 @@ Future<void> initGetItDependencies(GetIt sl) async {
   sl.registerLazySingleton(() => ExportBackupJson(sl<BackupRepository>()));
   sl.registerLazySingleton(() => ValidateBackupJson(sl<BackupRepository>()));
   sl.registerLazySingleton(() => ImportBackupJson(sl<BackupRepository>()));
+  sl.registerLazySingleton(() => PickBackupFile(sl<BackupFileService>()));
+  sl.registerLazySingleton(() => SaveBackupFile(sl<BackupFileService>()));
 
   // Task UseCases
   sl.registerLazySingleton(
     () => CreateTask(
       sl<TaskRepository>(),
-      reminderRepository: sl<ReminderRepository>(),
+      syncTaskReminder: sl<SyncTaskReminder>(),
       profileRepository: sl<ProfileRepository>(),
     ),
   );
   sl.registerLazySingleton(
     () => UpdateTask(
       sl<TaskRepository>(),
-      reminderRepository: sl<ReminderRepository>(),
+      syncTaskReminder: sl<SyncTaskReminder>(),
       profileRepository: sl<ProfileRepository>(),
     ),
   );
   sl.registerLazySingleton(
     () => DeleteTask(
       sl<TaskRepository>(),
-      reminderRepository: sl<ReminderRepository>(),
+      cancelTaskReminder: sl<CancelTaskReminder>(),
     ),
   );
   sl.registerLazySingleton(() => GetTaskById(sl<TaskRepository>()));
@@ -173,20 +184,20 @@ Future<void> initGetItDependencies(GetIt sl) async {
   sl.registerLazySingleton(
     () => CompleteTask(
       sl<TaskRepository>(),
-      reminderRepository: sl<ReminderRepository>(),
+      cancelTaskReminder: sl<CancelTaskReminder>(),
     ),
   );
   sl.registerLazySingleton(
     () => RestoreTask(
       sl<TaskRepository>(),
-      reminderRepository: sl<ReminderRepository>(),
+      syncTaskReminder: sl<SyncTaskReminder>(),
       profileRepository: sl<ProfileRepository>(),
     ),
   );
   sl.registerLazySingleton(
     () => DuplicateTask(
       sl<TaskRepository>(),
-      reminderRepository: sl<ReminderRepository>(),
+      syncTaskReminder: sl<SyncTaskReminder>(),
       profileRepository: sl<ProfileRepository>(),
     ),
   );
@@ -274,14 +285,20 @@ Future<void> initGetItDependencies(GetIt sl) async {
       updateSubtask: sl<UpdateSubtask>(),
       deleteSubtask: sl<DeleteSubtask>(),
       getAllProjects: sl<GetAllProjects>(),
-      reminderRepository: sl<ReminderRepository>(),
+      getReminderPermissionStatus: sl<GetReminderPermissionStatus>(),
+      hasPromptedForReminderPermissions:
+          sl<HasPromptedForReminderPermissions>(),
+      requestReminderPermissions: sl<RequestReminderPermissions>(),
     ),
   );
   sl.registerFactory(
     () => CreateTaskBloc(
       createTask: sl<CreateTask>(),
       getAllProjects: sl<GetAllProjects>(),
-      reminderRepository: sl<ReminderRepository>(),
+      getReminderPermissionStatus: sl<GetReminderPermissionStatus>(),
+      hasPromptedForReminderPermissions:
+          sl<HasPromptedForReminderPermissions>(),
+      requestReminderPermissions: sl<RequestReminderPermissions>(),
     ),
   );
   sl.registerFactory(

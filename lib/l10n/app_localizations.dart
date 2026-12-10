@@ -167,6 +167,18 @@ abstract class AppLocalizations {
   /// **'Profile'**
   String get profileTitle;
 
+  /// No description provided for @aboutDaymarkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'About DAYMARK'**
+  String get aboutDaymarkTitle;
+
+  /// No description provided for @aboutDaymarkDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'A local-first task manager designed to keep your plans private and available offline.'**
+  String get aboutDaymarkDescription;
+
   /// No description provided for @displayNameLabel.
   ///
   /// In en, this message translates to:
@@ -1313,6 +1325,78 @@ abstract class AppLocalizations {
   /// **'Reminder scheduled'**
   String get reminderScheduledLabel;
 
+  /// No description provided for @reminderPermissionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get reminderPermissionTitle;
+
+  /// No description provided for @reminderPermissionStatusLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking notification permission...'**
+  String get reminderPermissionStatusLoading;
+
+  /// No description provided for @reminderPermissionNotRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications have not been enabled.'**
+  String get reminderPermissionNotRequested;
+
+  /// No description provided for @reminderPermissionGranted.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are enabled.'**
+  String get reminderPermissionGranted;
+
+  /// No description provided for @reminderPermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification access was denied.'**
+  String get reminderPermissionDenied;
+
+  /// No description provided for @reminderPermissionPermanentlyDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification access is blocked. Open system settings to enable it.'**
+  String get reminderPermissionPermanentlyDenied;
+
+  /// No description provided for @reminderPermissionUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are unavailable on this platform.'**
+  String get reminderPermissionUnsupported;
+
+  /// No description provided for @reminderExactAlarmUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact alarms are unavailable; reminders will use the system fallback.'**
+  String get reminderExactAlarmUnavailable;
+
+  /// No description provided for @reminderEnableNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable Notifications'**
+  String get reminderEnableNotifications;
+
+  /// No description provided for @reminderPermissionStatusError.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to check notification permission.'**
+  String get reminderPermissionStatusError;
+
+  /// No description provided for @reminderPermissionActionError.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to update notification permission.'**
+  String get reminderPermissionActionError;
+
+  /// No description provided for @reminderSyncError.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to synchronize local reminders.'**
+  String get reminderSyncError;
+
   /// No description provided for @backupRestoreTitle.
   ///
   /// In en, this message translates to:
@@ -1328,13 +1412,13 @@ abstract class AppLocalizations {
   /// No description provided for @exportBackupAction.
   ///
   /// In en, this message translates to:
-  /// **'Export Backup JSON'**
+  /// **'Save Backup File'**
   String get exportBackupAction;
 
   /// No description provided for @restoreBackupAction.
   ///
   /// In en, this message translates to:
-  /// **'Restore from JSON'**
+  /// **'Import Backup File'**
   String get restoreBackupAction;
 
   /// No description provided for @copyBackupAction.
@@ -1396,6 +1480,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Please paste backup JSON first.'**
   String get backupEmptyError;
+
+  /// No description provided for @saveBackupFileDialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Save DAYMARK backup'**
+  String get saveBackupFileDialog;
+
+  /// No description provided for @backupFileSavedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup file saved.'**
+  String get backupFileSavedToast;
+
+  /// No description provided for @backupFilePickError.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to select a backup file.'**
+  String get backupFilePickError;
+
+  /// No description provided for @backupFileSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to save the backup file.'**
+  String get backupFileSaveError;
 
   /// No description provided for @validationTaskTitleRequired.
   ///

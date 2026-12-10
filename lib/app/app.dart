@@ -9,6 +9,7 @@ import '../core/design_system/theme/app_theme.dart';
 import '../features/reminders/domain/repositories/reminder_repository.dart';
 import '../features/reminders/domain/usecases/reconcile_reminders.dart';
 import '../l10n/app_localizations.dart';
+import '../shared/extensions/context_extensions.dart';
 import 'di/injection.dart';
 import 'locale/app_locale_cubit.dart';
 import 'router/app_router.dart';
@@ -21,6 +22,7 @@ class DaymarkApp extends StatefulWidget {
     this.localeCubit,
     this.reminderRepository,
     this.reconcileReminders,
+    this.appRouter,
     super.key,
   });
 
@@ -29,6 +31,7 @@ class DaymarkApp extends StatefulWidget {
   final AppLocaleCubit? localeCubit;
   final ReminderRepository? reminderRepository;
   final ReconcileReminders? reconcileReminders;
+  final AppRouter? appRouter;
 
   @override
   State<DaymarkApp> createState() => _DaymarkAppState();
@@ -46,23 +49,30 @@ class _DaymarkAppState extends State<DaymarkApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _appRouter = AppRouter(initialLocation: widget.initialLocation);
+    _appRouter =
+        widget.appRouter ?? AppRouter(initialLocation: widget.initialLocation);
     if (widget.localeCubit != null) {
       _localeCubit = widget.localeCubit!;
       _ownsCubit = false;
     } else {
       _localeCubit = getIt<AppLocaleCubit>(
-        param1: widget.initialLanguageCode ?? AppBuildConfig.resolveDefaultLanguageCode(),
+        param1:
+            widget.initialLanguageCode ??
+            AppBuildConfig.resolveDefaultLanguageCode(),
       );
       _ownsCubit = true;
     }
 
     _reminderRepository =
         widget.reminderRepository ??
-        (getIt.isRegistered<ReminderRepository>() ? getIt<ReminderRepository>() : null);
+        (getIt.isRegistered<ReminderRepository>()
+            ? getIt<ReminderRepository>()
+            : null);
     _reconcileReminders =
         widget.reconcileReminders ??
-        (getIt.isRegistered<ReconcileReminders>() ? getIt<ReconcileReminders>() : null);
+        (getIt.isRegistered<ReconcileReminders>()
+            ? getIt<ReconcileReminders>()
+            : null);
 
     _tapSubscription = _reminderRepository?.notificationTapTaskIds.listen(
       _openTaskFromNotification,
@@ -75,8 +85,17 @@ class _DaymarkAppState extends State<DaymarkApp> with WidgetsBindingObserver {
 
   Future<void> _initializeAndReconcileOnStartup() async {
     if (!mounted) return;
-    await _reminderRepository?.initialize();
-    final initialTaskId = await _reminderRepository?.consumeInitialNotificationTaskId();
+    final initializeResult = await _reminderRepository?.initialize();
+    if (initializeResult?.isFailure ?? false) {
+      _showReminderError();
+    }
+    String? initialTaskId;
+    try {
+      initialTaskId = await _reminderRepository
+          ?.consumeInitialNotificationTaskId();
+    } catch (_) {
+      _showReminderError();
+    }
     if (initialTaskId != null && initialTaskId.isNotEmpty && mounted) {
       _openTaskFromNotification(initialTaskId);
     }
@@ -85,9 +104,21 @@ class _DaymarkAppState extends State<DaymarkApp> with WidgetsBindingObserver {
 
   Future<void> _reconcileActiveReminders() async {
     if (_reconcileReminders == null) return;
-    await _reconcileReminders!(
+    final result = await _reconcileReminders!(
       ReconcileRemindersParams(localeCode: _localeCubit.state.languageCode),
     );
+    if (result.isFailure) {
+      _showReminderError();
+    }
+  }
+
+  void _showReminderError() {
+    if (!mounted) return;
+    final context =
+        _appRouter.router.routerDelegate.navigatorKey.currentContext;
+    if (context == null || !context.mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(context.l10n.reminderSyncError)));
   }
 
   void _openTaskFromNotification(String taskId) {
