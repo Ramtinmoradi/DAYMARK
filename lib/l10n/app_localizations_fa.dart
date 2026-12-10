@@ -752,6 +752,48 @@ class AppLocalizationsFa extends AppLocalizations {
   String get reminderSyncError => 'همگام‌سازی یادآورها امکان‌پذیر نشد.';
 
   @override
+  String get snoozeDurationLabel => 'یادآوری بعدی';
+
+  @override
+  String get snoozeDurationDescription =>
+      'انتخاب کنید DAYMARK چند دقیقه بعد دوباره یادآوری کند.';
+
+  @override
+  String get snoozeDuration5Minutes => '۵ دقیقه';
+
+  @override
+  String get snoozeDuration10Minutes => '۱۰ دقیقه';
+
+  @override
+  String get snoozeDuration15Minutes => '۱۵ دقیقه';
+
+  @override
+  String get snoozeDuration30Minutes => '۳۰ دقیقه';
+
+  @override
+  String get snoozeDuration60Minutes => '۶۰ دقیقه';
+
+  @override
+  String get snoozeDurationSavedToast => 'مدت یادآوری بعدی ذخیره شد.';
+
+  @override
+  String get snoozeDurationSaveError =>
+      'ذخیره مدت یادآوری بعدی امکان‌پذیر نشد.';
+
+  @override
+  String get snoozeDurationLoadError =>
+      'بارگذاری مدت یادآوری بعدی امکان‌پذیر نشد.';
+
+  @override
+  String get notificationActionDone => 'انجام شد';
+
+  @override
+  String get notificationActionSnooze => 'بعداً یادآوری کن';
+
+  @override
+  String get notificationActionError => 'پردازش اقدام اعلان امکان‌پذیر نشد.';
+
+  @override
   String get backupRestoreTitle => 'پشتیبان‌گیری و بازیابی محلی';
 
   @override
