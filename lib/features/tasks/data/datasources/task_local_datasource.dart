@@ -6,5 +6,6 @@ abstract interface class TaskLocalDataSource {
   Future<TaskModel> createTask(TaskModel task);
   Future<TaskModel> updateTask(TaskModel task);
   Future<void> deleteTask(String id);
-  Future<void> moveProjectTasksToUnassigned(String projectId);
+  Future<List<String>> moveProjectTasksToUnassigned(String projectId);
+  Future<void> restoreTasksProject(List<String> taskIds, String projectId);
 }

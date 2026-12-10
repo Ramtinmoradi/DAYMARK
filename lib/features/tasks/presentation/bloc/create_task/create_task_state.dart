@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../../projects/domain/entities/project.dart';
+import '../../../../reminders/domain/entities/reminder_schedule_result.dart';
 import '../../../domain/entities/task.dart';
 
 enum CreateTaskStatus {
@@ -19,6 +20,7 @@ class CreateTaskState extends Equatable {
     this.createdTask,
     this.validationError,
     this.errorMessage,
+    this.reminderScheduleStatus,
   });
 
   final CreateTaskStatus status;
@@ -26,6 +28,7 @@ class CreateTaskState extends Equatable {
   final TaskEntity? createdTask;
   final String? validationError;
   final String? errorMessage;
+  final ReminderScheduleStatus? reminderScheduleStatus;
 
   CreateTaskState copyWith({
     CreateTaskStatus? status,
@@ -35,6 +38,8 @@ class CreateTaskState extends Equatable {
     bool clearValidationError = false,
     String? errorMessage,
     bool clearErrorMessage = false,
+    ReminderScheduleStatus? reminderScheduleStatus,
+    bool clearReminderScheduleStatus = false,
   }) {
     return CreateTaskState(
       status: status ?? this.status,
@@ -46,6 +51,9 @@ class CreateTaskState extends Equatable {
       errorMessage: clearErrorMessage
           ? null
           : (errorMessage ?? this.errorMessage),
+      reminderScheduleStatus: clearReminderScheduleStatus
+          ? null
+          : (reminderScheduleStatus ?? this.reminderScheduleStatus),
     );
   }
 
@@ -56,5 +64,6 @@ class CreateTaskState extends Equatable {
     createdTask,
     validationError,
     errorMessage,
+    reminderScheduleStatus,
   ];
 }

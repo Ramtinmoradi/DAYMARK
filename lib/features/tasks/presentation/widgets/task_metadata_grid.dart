@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design_system/theme/app_colors.dart';
 import '../../../../core/design_system/theme/app_typography.dart';
@@ -20,11 +20,13 @@ class TaskMetadataGrid extends StatelessWidget {
 
     final reminderText = !task.reminderEnabled
         ? l10n.reminderOff
-        : (task.reminderOffsetMinutes == 60
-              ? l10n.reminderHourBefore
-              : l10n.reminderMinutesBefore(
-                  DateTimeUtils.formatInt(task.reminderOffsetMinutes, locale),
-                ));
+        : (task.reminderOffsetMinutes == 0
+              ? l10n.reminderAtDueTime
+              : (task.reminderOffsetMinutes == 60
+                    ? l10n.reminderHourBefore
+                    : l10n.reminderMinutesBefore(
+                        DateTimeUtils.formatInt(task.reminderOffsetMinutes, locale),
+                      )));
 
     return Row(
       children: [
@@ -34,10 +36,7 @@ class TaskMetadataGrid extends StatelessWidget {
             iconColor: AppColors.accentOrange,
             label: l10n.dueDateLabel,
             primaryValue: DateTimeUtils.formatFullDate(task.dueDate, locale),
-            secondaryValue: DateTimeUtils.formatDisplayTime(
-              task.dueTime,
-              locale,
-            ),
+            secondaryValue: DateTimeUtils.formatDisplayTime(task.dueTime, locale),
             secondaryColor: AppColors.onSoftOrange,
             secondaryIsMono: true,
           ),
@@ -49,9 +48,7 @@ class TaskMetadataGrid extends StatelessWidget {
             iconColor: AppColors.primaryNavy,
             label: l10n.reminderLabel,
             primaryValue: reminderText,
-            secondaryValue: l10n.updatedDate(
-              DateTimeUtils.formatShortDate(task.updatedAt, locale),
-            ),
+            secondaryValue: l10n.updatedDate(DateTimeUtils.formatShortDate(task.updatedAt, locale)),
             secondaryColor: AppColors.onSurfaceVariant,
             secondaryIsMono: false,
           ),
@@ -96,12 +93,7 @@ class _MetadataCard extends StatelessWidget {
             children: [
               Icon(icon, size: 16, color: iconColor),
               const SizedBox(width: AppSpacing.xs),
-              Text(
-                label,
-                style: AppTypography.labelMd.copyWith(
-                  color: AppColors.onSurfaceVariant,
-                ),
-              ),
+              Text(label, style: AppTypography.labelMd.copyWith(color: AppColors.onSurfaceVariant)),
             ],
           ),
           const SizedBox(height: AppSpacing.xs),
@@ -115,12 +107,10 @@ class _MetadataCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.xs),
           Text(
             secondaryValue,
-            style:
-                (secondaryIsMono ? AppTypography.monoSm : AppTypography.bodySm)
-                    .copyWith(
-                      color: secondaryColor,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
+            style: (secondaryIsMono ? AppTypography.monoSm : AppTypography.bodySm).copyWith(
+              color: secondaryColor,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
         ],
       ),

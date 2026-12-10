@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/router/route_names.dart';
 import '../../../../core/design_system/theme/app_colors.dart';
@@ -40,24 +40,15 @@ class _AllTasksPageState extends State<AllTasksPage> {
     super.dispose();
   }
 
-  String _dateGroupLabel(
-    BuildContext context,
-    TaskEntity task,
-    DateTime today,
-    DateTime tomorrow,
-  ) {
+  String _dateGroupLabel(BuildContext context, TaskEntity task, DateTime today, DateTime tomorrow) {
     final l10n = context.l10n;
     final locale = context.localeCode;
     if (task.isOverdue(today)) return l10n.overdueGroup;
     if (DateTimeUtils.isSameDay(task.dueDate, today)) {
-      return l10n.todayGroup(
-        DateTimeUtils.formatShortDate(task.dueDate, locale),
-      );
+      return l10n.todayGroup(DateTimeUtils.formatShortDate(task.dueDate, locale));
     }
     if (DateTimeUtils.isSameDay(task.dueDate, tomorrow)) {
-      return l10n.tomorrowGroup(
-        DateTimeUtils.formatShortDate(task.dueDate, locale),
-      );
+      return l10n.tomorrowGroup(DateTimeUtils.formatShortDate(task.dueDate, locale));
     }
     return DateTimeUtils.formatWeekdayShortDate(task.dueDate, locale);
   }
@@ -121,26 +112,16 @@ class _AllTasksPageState extends State<AllTasksPage> {
                     AppSpacing.xl,
                     AppSpacing.md,
                   ),
-                  sliver: SliverToBoxAdapter(
-                    child: _buildHeader(context, state),
-                  ),
+                  sliver: SliverToBoxAdapter(child: _buildHeader(context, state)),
                 ),
                 if (state is TaskListError)
                   SliverPadding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.xl,
-                    ),
-                    sliver: SliverToBoxAdapter(
-                      child: StorageErrorBanner(message: state.message),
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+                    sliver: SliverToBoxAdapter(child: StorageErrorBanner(message: state.message)),
                   )
                 else if (state is TaskListLoading || state is TaskListInitial)
                   const SliverFillRemaining(
-                    child: Center(
-                      child: CircularProgressIndicator(
-                        color: AppColors.primaryNavy,
-                      ),
-                    ),
+                    child: Center(child: CircularProgressIndicator(color: AppColors.primaryNavy)),
                   )
                 else if (state is TaskListLoaded)
                   SliverPadding(
@@ -175,9 +156,7 @@ class _AllTasksPageState extends State<AllTasksPage> {
                                 )
                               : null,
                           onChanged: (value) {
-                            context.read<TaskListBloc>().add(
-                              TaskListSearchChanged(value),
-                            );
+                            context.read<TaskListBloc>().add(TaskListSearchChanged(value));
                           },
                         ),
                         const SizedBox(height: AppSpacing.xl),
@@ -187,51 +166,32 @@ class _AllTasksPageState extends State<AllTasksPage> {
                             children: [
                               AppFilterChip(
                                 label: l10n.filterAllCount(
-                                  DateTimeUtils.formatInt(
-                                    state.allTasksCount,
-                                    locale,
-                                  ),
+                                  DateTimeUtils.formatInt(state.allTasksCount, locale),
                                 ),
                                 isSelected: state.filter == TaskFilter.all,
-                                onSelected: () =>
-                                    context.read<TaskListBloc>().add(
-                                      const TaskListFilterChanged(
-                                        TaskFilter.all,
-                                      ),
-                                    ),
+                                onSelected: () => context.read<TaskListBloc>().add(
+                                  const TaskListFilterChanged(TaskFilter.all),
+                                ),
                               ),
                               const SizedBox(width: AppSpacing.sm),
                               AppFilterChip(
                                 label: l10n.filterUpcomingCount(
-                                  DateTimeUtils.formatInt(
-                                    state.upcomingCount,
-                                    locale,
-                                  ),
+                                  DateTimeUtils.formatInt(state.upcomingCount, locale),
                                 ),
                                 isSelected: state.filter == TaskFilter.upcoming,
-                                onSelected: () =>
-                                    context.read<TaskListBloc>().add(
-                                      const TaskListFilterChanged(
-                                        TaskFilter.upcoming,
-                                      ),
-                                    ),
+                                onSelected: () => context.read<TaskListBloc>().add(
+                                  const TaskListFilterChanged(TaskFilter.upcoming),
+                                ),
                               ),
                               const SizedBox(width: AppSpacing.sm),
                               AppFilterChip(
                                 label: l10n.filterCompletedCount(
-                                  DateTimeUtils.formatInt(
-                                    state.completedCount,
-                                    locale,
-                                  ),
+                                  DateTimeUtils.formatInt(state.completedCount, locale),
                                 ),
-                                isSelected:
-                                    state.filter == TaskFilter.completed,
-                                onSelected: () =>
-                                    context.read<TaskListBloc>().add(
-                                      const TaskListFilterChanged(
-                                        TaskFilter.completed,
-                                      ),
-                                    ),
+                                isSelected: state.filter == TaskFilter.completed,
+                                onSelected: () => context.read<TaskListBloc>().add(
+                                  const TaskListFilterChanged(TaskFilter.completed),
+                                ),
                               ),
                             ],
                           ),
@@ -262,9 +222,7 @@ class _AllTasksPageState extends State<AllTasksPage> {
           )
         : l10n.loadingTasks;
     final sortLabel = state is TaskListLoaded
-        ? (state.sort == TaskSort.priority
-              ? l10n.sortPriority
-              : l10n.sortDueDate)
+        ? (state.sort == TaskSort.priority ? l10n.sortPriority : l10n.sortDueDate)
         : l10n.sortDueDate;
 
     return Row(
@@ -289,13 +247,9 @@ class _AllTasksPageState extends State<AllTasksPage> {
           children: [
             Material(
               color: AppColors.surface,
-              shape: const StadiumBorder(
-                side: BorderSide(color: AppColors.border),
-              ),
+              shape: const StadiumBorder(side: BorderSide(color: AppColors.border)),
               child: InkWell(
-                onTap: () => context.read<TaskListBloc>().add(
-                  const TaskListSortToggled(),
-                ),
+                onTap: () => context.read<TaskListBloc>().add(const TaskListSortToggled()),
                 customBorder: const StadiumBorder(),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -305,17 +259,11 @@ class _AllTasksPageState extends State<AllTasksPage> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
-                        Icons.swap_vert_rounded,
-                        size: 16,
-                        color: AppColors.primaryNavy,
-                      ),
+                      const Icon(Icons.swap_vert_rounded, size: 16, color: AppColors.primaryNavy),
                       const SizedBox(width: AppSpacing.xs),
                       Text(
                         sortLabel,
-                        style: AppTypography.labelMd.copyWith(
-                          color: AppColors.primaryNavy,
-                        ),
+                        style: AppTypography.labelMd.copyWith(color: AppColors.primaryNavy),
                       ),
                     ],
                   ),
@@ -327,9 +275,7 @@ class _AllTasksPageState extends State<AllTasksPage> {
               icon: Icons.add_rounded,
               semanticLabel: l10n.createNewTaskSemantic,
               onPressed: () async {
-                await context.push(
-                  RoutePaths.createTaskLocation(returnTo: RoutePaths.tasks),
-                );
+                await context.push(RoutePaths.createTaskLocation(returnTo: RoutePaths.tasks));
                 if (context.mounted) {
                   context.read<TaskListBloc>().add(const TaskListLoadedEvent());
                 }
@@ -361,17 +307,13 @@ class _AllTasksPageState extends State<AllTasksPage> {
 
     final noTasksAtAll = state.allTasksCount == 0;
     return AppEmptyState(
-      icon: noTasksAtAll
-          ? Icons.checklist_rounded
-          : Icons.filter_list_off_rounded,
+      icon: noTasksAtAll ? Icons.checklist_rounded : Icons.filter_list_off_rounded,
       title: title,
       message: message,
       actionLabel: noTasksAtAll ? l10n.createTask : l10n.clearFilters,
       onAction: noTasksAtAll
           ? () async {
-              await context.push(
-                RoutePaths.createTaskLocation(returnTo: RoutePaths.tasks),
-              );
+              await context.push(RoutePaths.createTaskLocation(returnTo: RoutePaths.tasks));
               if (context.mounted) {
                 context.read<TaskListBloc>().add(const TaskListLoadedEvent());
               }
@@ -383,10 +325,7 @@ class _AllTasksPageState extends State<AllTasksPage> {
     );
   }
 
-  List<Widget> _buildGroupedSections(
-    BuildContext context,
-    TaskListLoaded state,
-  ) {
+  List<Widget> _buildGroupedSections(BuildContext context, TaskListLoaded state) {
     final l10n = context.l10n;
     final grouped = _groupTasks(context, state.tasks, state.sort);
     final widgets = <Widget>[];
@@ -410,22 +349,16 @@ class _AllTasksPageState extends State<AllTasksPage> {
                     style: AppTypography.titleMd.copyWith(
                       fontFamily: AppTypography.headingFamily,
                       fontWeight: FontWeight.w700,
-                      color: groupData.isOverdue
-                          ? AppColors.error
-                          : AppColors.deepNavy,
+                      color: groupData.isOverdue ? AppColors.error : AppColors.deepNavy,
                     ),
                   ),
-                  Text(
-                    l10n.taskCountLabel(items.length),
-                    style: AppTypography.monoSm,
-                  ),
+                  Text(l10n.taskCountLabel(items.length), style: AppTypography.monoSm),
                 ],
               ),
               const SizedBox(height: AppSpacing.md),
               ...items.map((task) {
                 final projectName = task.projectId != null
-                    ? (state.projectNamesById[task.projectId!] ??
-                          l10n.unassignedLabel)
+                    ? (state.projectNamesById[task.projectId!] ?? l10n.unassignedLabel)
                     : l10n.unassignedLabel;
 
                 return Padding(
@@ -436,23 +369,15 @@ class _AllTasksPageState extends State<AllTasksPage> {
                     showDateWithTime: true,
                     onToggle: (isDone) {
                       context.read<TaskListBloc>().add(
-                        TaskListCompletionToggled(
-                          taskId: task.id,
-                          isCompleted: isDone,
-                        ),
+                        TaskListCompletionToggled(taskId: task.id, isCompleted: isDone),
                       );
                     },
                     onTap: () async {
                       await context.push(
-                        RoutePaths.taskDetailsLocation(
-                          task.id,
-                          returnTo: RoutePaths.tasks,
-                        ),
+                        RoutePaths.taskDetailsLocation(task.id, returnTo: RoutePaths.tasks),
                       );
                       if (context.mounted) {
-                        context.read<TaskListBloc>().add(
-                          const TaskListLoadedEvent(),
-                        );
+                        context.read<TaskListBloc>().add(const TaskListLoadedEvent());
                       }
                     },
                   ),

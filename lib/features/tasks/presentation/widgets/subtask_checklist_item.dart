@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design_system/theme/app_colors.dart';
 import '../../../../core/design_system/widgets/indicators/task_checkbox.dart';
@@ -32,11 +32,7 @@ class SubtaskChecklistItem extends StatelessWidget {
           IconButton(
             onPressed: onDelete,
             tooltip: context.l10n.removeSubtaskTooltip,
-            icon: const Icon(
-              Icons.close_rounded,
-              size: 16,
-              color: AppColors.onSurfaceVariant,
-            ),
+            icon: const Icon(Icons.close_rounded, size: 16, color: AppColors.onSurfaceVariant),
             constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
             padding: EdgeInsets.zero,
           ),

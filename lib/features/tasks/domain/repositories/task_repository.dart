@@ -8,5 +8,9 @@ abstract interface class TaskRepository {
   Future<Result<TaskEntity>> updateTask(TaskEntity task);
   Future<Result<void>> deleteTask(String id);
   Future<Result<List<TaskEntity>>> getTasksByDate(DateTime date);
-  Future<Result<void>> moveProjectTasksToUnassigned(String projectId);
+  Future<Result<List<String>>> moveProjectTasksToUnassigned(String projectId);
+  Future<Result<void>> restoreTasksProject(
+    List<String> taskIds,
+    String projectId,
+  );
 }

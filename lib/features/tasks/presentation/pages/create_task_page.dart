@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../../../app/di/injection.dart';
 import '../../../../app/router/route_names.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/design_system/theme/app_colors.dart';
@@ -17,8 +18,11 @@ import '../../../../core/design_system/widgets/dialogs/app_confirm_dialog.dart';
 import '../../../../core/design_system/widgets/indicators/app_filter_chip.dart';
 import '../../../../core/design_system/widgets/inputs/app_picker_tile.dart';
 import '../../../../core/design_system/widgets/inputs/app_text_field.dart';
+import '../../../../core/usecase/usecase.dart';
 import '../../../../core/utils/date_time_utils.dart';
 import '../../../../shared/extensions/context_extensions.dart';
+import '../../../reminders/domain/entities/reminder_schedule_result.dart';
+import '../../../reminders/domain/usecases/open_reminder_settings.dart';
 import '../../domain/enums/task_priority.dart';
 import '../bloc/create_task/create_task_bloc.dart';
 import '../bloc/create_task/create_task_event.dart';
@@ -51,8 +55,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
   @override
   void initState() {
     super.initState();
-    _dueDate =
-        widget.initialDate ?? DateTimeUtils.addDays(DateTimeUtils.today(), 1);
+    _dueDate = widget.initialDate ?? DateTimeUtils.addDays(DateTimeUtils.today(), 1);
   }
 
   @override
@@ -95,8 +98,8 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
     final picked = await showDatePicker(
       context: context,
       initialDate: _dueDate,
-      firstDate: DateTime(2020),
-      lastDate: DateTime(2035),
+      firstDate: DateTimeUtils.pickerFirstDate(_dueDate),
+      lastDate: DateTimeUtils.pickerLastDate(_dueDate),
     );
     if (picked != null) {
       setState(() {
@@ -108,10 +111,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
 
   Future<void> _pickTime() async {
     final t24 = DateTimeUtils.to24Hour(_dueTime).split(':');
-    final initial = TimeOfDay(
-      hour: int.tryParse(t24[0]) ?? 10,
-      minute: int.tryParse(t24[1]) ?? 30,
-    );
+    final initial = TimeOfDay(hour: int.tryParse(t24[0]) ?? 10, minute: int.tryParse(t24[1]) ?? 30);
     final picked = await showTimePicker(context: context, initialTime: initial);
     if (picked != null) {
       final hh = picked.hour.toString().padLeft(2, '0');
@@ -184,6 +184,13 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                           if (state.status == CreateTaskStatus.success &&
                               state.createdTask != null) ...[
                             _buildSuccessBanner(context, state.createdTask!.id),
+                            if (state.reminderScheduleStatus ==
+                                    ReminderScheduleStatus.permissionDenied ||
+                                state.reminderScheduleStatus ==
+                                    ReminderScheduleStatus.skippedPast) ...[
+                              const SizedBox(height: AppSpacing.sm),
+                              _buildReminderNoticeBanner(context, state.reminderScheduleStatus!),
+                            ],
                             const SizedBox(height: AppSpacing.md),
                           ],
                           if (state.errorMessage != null) ...[
@@ -271,16 +278,9 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.check_circle_outline,
-                size: 20,
-                color: AppColors.success,
-              ),
+              const Icon(Icons.check_circle_outline, size: 20, color: AppColors.success),
               const SizedBox(width: AppSpacing.sm),
-              Text(
-                l10n.taskSaved,
-                style: AppTypography.bodySm.copyWith(color: AppColors.success),
-              ),
+              Text(l10n.taskSaved, style: AppTypography.bodySm.copyWith(color: AppColors.success)),
             ],
           ),
           Row(
@@ -318,6 +318,47 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
     );
   }
 
+  Widget _buildReminderNoticeBanner(BuildContext context, ReminderScheduleStatus status) {
+    final l10n = context.l10n;
+    final isDenied = status == ReminderScheduleStatus.permissionDenied;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.softOrangeBg,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: AppColors.accentOrange),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.notifications_off_outlined, size: 18, color: AppColors.onSoftOrange),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              isDenied ? l10n.reminderPermissionDeniedBanner : l10n.reminderSkippedPastBanner,
+              style: AppTypography.bodySm.copyWith(color: AppColors.onSoftOrange),
+            ),
+          ),
+          if (isDenied) ...[
+            const SizedBox(width: AppSpacing.sm),
+            TextButton(
+              onPressed: () {
+                getIt<OpenReminderSettings>()(const NoParams());
+              },
+              child: Text(
+                l10n.reminderOpenSettings,
+                style: AppTypography.labelMd.copyWith(
+                  color: AppColors.deepNavy,
+                  decoration: TextDecoration.underline,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _buildTitleAndDescCard(BuildContext context, CreateTaskState state) {
     final l10n = context.l10n;
     return Container(
@@ -336,7 +377,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
             label: l10n.taskTitleLabel,
             isRequired: true,
             hint: l10n.taskTitleHint,
-            errorText: state.validationError,
+            errorText: state.validationError != null ? l10n.validationTaskTitleRequired : null,
             onChanged: (_) => setState(() => _isDirty = true),
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -362,10 +403,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l10n.projectLabel,
-          style: AppTypography.labelMd.copyWith(color: AppColors.deepNavy),
-        ),
+        Text(l10n.projectLabel, style: AppTypography.labelMd.copyWith(color: AppColors.deepNavy)),
         const SizedBox(height: AppSpacing.sm),
         Wrap(
           spacing: AppSpacing.sm,
@@ -417,10 +455,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l10n.priorityLabel,
-          style: AppTypography.labelMd.copyWith(color: AppColors.deepNavy),
-        ),
+        Text(l10n.priorityLabel, style: AppTypography.labelMd.copyWith(color: AppColors.deepNavy)),
         const SizedBox(height: AppSpacing.sm),
         Row(
           children: TaskPriority.values.map((p) {
@@ -483,12 +518,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                             ),
                             const SizedBox(width: AppSpacing.xs),
                           ],
-                          Text(
-                            pLabel,
-                            style: AppTypography.labelMd.copyWith(
-                              color: textColor,
-                            ),
-                          ),
+                          Text(pLabel, style: AppTypography.labelMd.copyWith(color: textColor)),
                         ],
                       ),
                     ),
@@ -538,20 +568,17 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                   children: [
                     Text(
                       l10n.reminderPreferenceTitle,
-                      style: AppTypography.titleMd.copyWith(
-                        color: AppColors.deepNavy,
-                      ),
+                      style: AppTypography.titleMd.copyWith(color: AppColors.deepNavy),
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
-                      _reminderEnabled
-                          ? l10n.reminderMinutesBeforeDue(
-                              DateTimeUtils.formatInt(
-                                _reminderOffsetMinutes,
-                                locale,
-                              ),
-                            )
-                          : l10n.remindersOff,
+                      !_reminderEnabled
+                          ? l10n.remindersOff
+                          : (_reminderOffsetMinutes == 0
+                                ? l10n.reminderAtDueTime
+                                : l10n.reminderMinutesBeforeDue(
+                                    DateTimeUtils.formatInt(_reminderOffsetMinutes, locale),
+                                  )),
                       style: AppTypography.bodySm,
                     ),
                   ],
@@ -578,6 +605,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
               children: AppConstants.reminderOffsets.map((offset) {
                 final selected = _reminderOffsetMinutes == offset;
                 final label = switch (offset) {
+                  0 => l10n.reminderAtDueTimeShort,
                   15 => l10n.reminder15Min,
                   60 => l10n.reminder1Hour,
                   _ => l10n.reminder30Min,
@@ -585,9 +613,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                 return Expanded(
                   child: Padding(
                     padding: EdgeInsetsDirectional.only(
-                      end: offset == AppConstants.reminderOffsets.last
-                          ? 0
-                          : AppSpacing.sm,
+                      end: offset == AppConstants.reminderOffsets.last ? 0 : AppSpacing.sm,
                     ),
                     child: InkWell(
                       onTap: () {
@@ -599,27 +625,19 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                       borderRadius: AppRadius.defaultAll,
                       child: AnimatedContainer(
                         duration: AppMotion.stateChange,
-                        padding: const EdgeInsets.symmetric(
-                          vertical: AppSpacing.xs + 2,
-                        ),
+                        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs + 2),
                         decoration: BoxDecoration(
-                          color: selected
-                              ? AppColors.mutedBlue
-                              : AppColors.background,
+                          color: selected ? AppColors.mutedBlue : AppColors.background,
                           borderRadius: AppRadius.defaultAll,
                           border: Border.all(
-                            color: selected
-                                ? AppColors.primaryNavy
-                                : AppColors.border,
+                            color: selected ? AppColors.primaryNavy : AppColors.border,
                           ),
                         ),
                         alignment: Alignment.center,
                         child: Text(
                           label,
                           style: AppTypography.labelMd.copyWith(
-                            color: selected
-                                ? AppColors.deepNavy
-                                : AppColors.onSurfaceVariant,
+                            color: selected ? AppColors.deepNavy : AppColors.onSurfaceVariant,
                           ),
                         ),
                       ),

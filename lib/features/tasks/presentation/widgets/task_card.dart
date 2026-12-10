@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design_system/theme/app_colors.dart';
 import '../../../../core/design_system/theme/app_typography.dart';
@@ -98,16 +98,9 @@ class TaskCard extends StatelessWidget {
                       children: [
                         Text(
                           projectName,
-                          style: AppTypography.bodySm.copyWith(
-                            color: AppColors.onSurfaceVariant,
-                          ),
+                          style: AppTypography.bodySm.copyWith(color: AppColors.onSurfaceVariant),
                         ),
-                        Text(
-                          timeLabel,
-                          style: AppTypography.monoSm.copyWith(
-                            color: timeColor,
-                          ),
-                        ),
+                        Text(timeLabel, style: AppTypography.monoSm.copyWith(color: timeColor)),
                       ],
                     ),
                   ],

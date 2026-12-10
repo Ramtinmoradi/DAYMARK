@@ -87,9 +87,26 @@ class TaskRepositoryImpl implements TaskRepository {
   }
 
   @override
-  Future<Result<void>> moveProjectTasksToUnassigned(String projectId) async {
+  Future<Result<List<String>>> moveProjectTasksToUnassigned(
+    String projectId,
+  ) async {
     try {
-      await _localDataSource.moveProjectTasksToUnassigned(projectId);
+      final movedIds = await _localDataSource.moveProjectTasksToUnassigned(
+        projectId,
+      );
+      return Success(movedIds);
+    } catch (e) {
+      return ResultFailure(ErrorMapper.mapExceptionToFailure(e));
+    }
+  }
+
+  @override
+  Future<Result<void>> restoreTasksProject(
+    List<String> taskIds,
+    String projectId,
+  ) async {
+    try {
+      await _localDataSource.restoreTasksProject(taskIds, projectId);
       return const Success(null);
     } catch (e) {
       return ResultFailure(ErrorMapper.mapExceptionToFailure(e));

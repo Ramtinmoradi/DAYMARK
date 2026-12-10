@@ -59,10 +59,11 @@ class TaskLocalDataSourceImpl implements TaskLocalDataSource {
   }
 
   @override
-  Future<void> moveProjectTasksToUnassigned(String projectId) async {
+  Future<List<String>> moveProjectTasksToUnassigned(String projectId) async {
     final tasks = await getAllTasks();
     final todayIso = DateTimeUtils.toIsoDate(DateTimeUtils.today());
     final updates = <String, Map<String, dynamic>>{};
+    final movedIds = <String>[];
 
     for (final task in tasks) {
       if (task.projectId == projectId) {
@@ -82,6 +83,44 @@ class TaskLocalDataSourceImpl implements TaskLocalDataSource {
           subtasks: task.subtasks,
         );
         updates[updated.id] = updated.toJson();
+        movedIds.add(updated.id);
+      }
+    }
+
+    if (updates.isNotEmpty) {
+      await _storage.writeAllRecords(StorageKeys.tasksBox, updates);
+    }
+    return movedIds;
+  }
+
+  @override
+  Future<void> restoreTasksProject(
+    List<String> taskIds,
+    String projectId,
+  ) async {
+    if (taskIds.isEmpty) return;
+    final idSet = taskIds.toSet();
+    final tasks = await getAllTasks();
+    final updates = <String, Map<String, dynamic>>{};
+
+    for (final task in tasks) {
+      if (idSet.contains(task.id)) {
+        final restored = TaskModel(
+          id: task.id,
+          title: task.title,
+          description: task.description,
+          projectId: projectId,
+          priority: task.priority,
+          status: task.status,
+          dueDate: task.dueDate,
+          dueTime: task.dueTime,
+          reminderEnabled: task.reminderEnabled,
+          reminderOffsetMinutes: task.reminderOffsetMinutes,
+          createdAt: task.createdAt,
+          updatedAt: task.updatedAt,
+          subtasks: task.subtasks,
+        );
+        updates[restored.id] = restored.toJson();
       }
     }
 
