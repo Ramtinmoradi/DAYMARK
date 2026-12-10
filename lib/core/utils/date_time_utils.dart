@@ -107,6 +107,19 @@ abstract final class DateTimeUtils {
 
   static DateTime today() => dateOnly(DateTime.now());
 
+  static DateTime pickerFirstDate(DateTime initial, {DateTime? referenceNow}) {
+    final defaultFirst = DateTime(2020);
+    final normalized = dateOnly(initial);
+    return normalized.isBefore(defaultFirst) ? normalized : defaultFirst;
+  }
+
+  static DateTime pickerLastDate(DateTime initial, {DateTime? referenceNow}) {
+    final now = referenceNow ?? DateTime.now();
+    final defaultLast = DateTime(now.year + 50, 12, 31);
+    final normalized = dateOnly(initial);
+    return normalized.isAfter(defaultLast) ? normalized : defaultLast;
+  }
+
   static bool isSameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
 
@@ -142,6 +155,34 @@ abstract final class DateTimeUtils {
     } on FormatException {
       return null;
     }
+  }
+
+  /// Strictly parses "10:30 AM", "4:00 PM", or "16:00" into 24-hour (hour, minute).
+  /// Returns `null` if the string is empty or invalid.
+  static ({int hour, int minute})? tryParseTimeOfDay(String? timeStr) {
+    if (timeStr == null || timeStr.trim().isEmpty) return null;
+    final match = RegExp(
+      r'^(\d{1,2}):(\d{2})\s*(AM|PM)?$',
+      caseSensitive: false,
+    ).firstMatch(timeStr.trim());
+    if (match == null) return null;
+
+    var hour = int.tryParse(match.group(1)!);
+    final minute = int.tryParse(match.group(2)!);
+    if (hour == null || minute == null || minute < 0 || minute > 59) {
+      return null;
+    }
+
+    final meridian = (match.group(3) ?? '').toUpperCase();
+    if (meridian.isEmpty) {
+      if (hour < 0 || hour > 23) return null;
+      return (hour: hour, minute: minute);
+    }
+
+    if (hour < 1 || hour > 12) return null;
+    if (meridian == 'PM' && hour < 12) hour += 12;
+    if (meridian == 'AM' && hour == 12) hour = 0;
+    return (hour: hour, minute: minute);
   }
 
   /// e.g. "Dec 5" (en) or "۵ دسامبر" (fa)
@@ -215,18 +256,10 @@ abstract final class DateTimeUtils {
 
   /// Converts "4:00 PM" or "16:00" to "16:00" for chronological sorting.
   static String to24Hour(String? timeStr) {
-    if (timeStr == null || timeStr.trim().isEmpty) return '23:59';
-    final match = RegExp(
-      r'^(\d{1,2}):(\d{2})\s*(AM|PM)?$',
-      caseSensitive: false,
-    ).firstMatch(timeStr.trim());
-    if (match == null) return timeStr.trim();
-    var hour = int.parse(match.group(1)!);
-    final minute = match.group(2)!;
-    final meridian = (match.group(3) ?? '').toUpperCase();
-    if (meridian == 'PM' && hour < 12) hour += 12;
-    if (meridian == 'AM' && hour == 12) hour = 0;
-    return '${hour.toString().padLeft(2, '0')}:$minute';
+    final parsed = tryParseTimeOfDay(timeStr);
+    if (parsed == null) return '23:59';
+    return '${parsed.hour.toString().padLeft(2, '0')}:'
+        '${parsed.minute.toString().padLeft(2, '0')}';
   }
 
   /// Converts "16:00" to "4:00 PM".

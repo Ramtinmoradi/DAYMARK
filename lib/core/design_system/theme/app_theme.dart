@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../tokens/app_radius.dart';
 import 'app_colors.dart';
@@ -50,11 +50,7 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: AppColors.background,
       fontFamily: AppTypography.bodyFamily,
       textTheme: textTheme,
-      dividerTheme: const DividerThemeData(
-        color: AppColors.border,
-        thickness: 1,
-        space: 1,
-      ),
+      dividerTheme: const DividerThemeData(color: AppColors.border, thickness: 1, space: 1),
       cardTheme: CardThemeData(
         color: AppColors.surface,
         elevation: 0,

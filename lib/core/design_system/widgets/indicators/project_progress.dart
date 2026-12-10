@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../theme/app_colors.dart';
 import '../../tokens/app_motion.dart';
@@ -24,8 +24,7 @@ class ProjectProgress extends StatelessWidget {
   Widget build(BuildContext context) {
     final clamped = progress.clamp(0.0, 1.0);
     final resolvedFill =
-        fillColor ??
-        (isLowProgress ? AppColors.accentOrange : AppColors.primaryNavy);
+        fillColor ?? (isLowProgress ? AppColors.accentOrange : AppColors.primaryNavy);
 
     return ClipRRect(
       borderRadius: AppRadius.fullAll,
@@ -41,10 +40,7 @@ class ProjectProgress extends StatelessWidget {
               duration: AppMotion.surfaceEnter,
               curve: AppMotion.surfaceEnterCurve,
               height: height,
-              decoration: BoxDecoration(
-                color: resolvedFill,
-                borderRadius: AppRadius.fullAll,
-              ),
+              decoration: BoxDecoration(color: resolvedFill, borderRadius: AppRadius.fullAll),
             ),
           ),
         ),

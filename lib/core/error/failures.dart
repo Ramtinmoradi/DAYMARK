@@ -25,7 +25,8 @@ final class StorageInitializationFailure extends Failure {
 
 final class InvalidStoredDataFailure extends Failure {
   const InvalidStoredDataFailure([
-    super.message = 'Stored data is corrupted. Showing default preview without overwriting saved data.',
+    super.message =
+        'Stored data is corrupted. Showing default preview without overwriting saved data.',
   ]);
 }
 
@@ -43,12 +44,18 @@ final class ProjectNotFoundFailure extends Failure {
 }
 
 final class ValidationFailure extends Failure {
-  const ValidationFailure(super.message);
+  const ValidationFailure(super.message, {this.code});
+
+  final String? code;
+
+  @override
+  List<Object?> get props => [message, code];
 }
 
 final class DuplicateOperationFailure extends Failure {
   const DuplicateOperationFailure([
-    super.message = 'This operation has already been performed or conflicts with existing data.',
+    super.message =
+        'This operation has already been performed or conflicts with existing data.',
   ]);
 }
 
@@ -56,6 +63,21 @@ final class ProjectDeletionFailure extends Failure {
   const ProjectDeletionFailure([
     super.message = 'Unable to delete project and reassign its tasks.',
   ]);
+}
+
+final class ReminderFailure extends Failure {
+  const ReminderFailure([
+    super.message = 'Unable to schedule or update local reminder.',
+  ]);
+}
+
+final class BackupValidationFailure extends Failure {
+  const BackupValidationFailure(super.message, {this.code});
+
+  final String? code;
+
+  @override
+  List<Object?> get props => [message, code];
 }
 
 final class UnknownFailure extends Failure {

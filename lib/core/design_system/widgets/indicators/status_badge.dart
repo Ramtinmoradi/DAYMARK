@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../shared/extensions/context_extensions.dart';
 import '../../theme/app_colors.dart';
@@ -28,18 +28,11 @@ class StatusBadge extends StatelessWidget {
         AppColors.deepNavy,
         l10n.statusInProgress,
       ),
-      StatusBadgeType.overdue => (
-        AppColors.errorBg,
-        AppColors.error,
-        l10n.statusOverdue,
-      ),
+      StatusBadgeType.overdue => (AppColors.errorBg, AppColors.error, l10n.statusOverdue),
     };
 
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: AppSpacing.xs,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
       decoration: BoxDecoration(color: bg, borderRadius: AppRadius.fullAll),
       child: Text(label, style: AppTypography.labelMd.copyWith(color: fg)),
     );

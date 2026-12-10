@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
@@ -59,9 +59,7 @@ class AppTextField extends StatelessWidget {
                   ? [
                       TextSpan(
                         text: ' *',
-                        style: AppTypography.labelMd.copyWith(
-                          color: AppColors.error,
-                        ),
+                        style: AppTypography.labelMd.copyWith(color: AppColors.error),
                       ),
                     ]
                   : null,
@@ -80,9 +78,7 @@ class AppTextField extends StatelessWidget {
           style: AppTypography.bodyMd.copyWith(color: AppColors.mainText),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: AppTypography.bodyMd.copyWith(
-              color: AppColors.onSurfaceVariant,
-            ),
+            hintStyle: AppTypography.bodyMd.copyWith(color: AppColors.onSurfaceVariant),
             filled: true,
             fillColor: fillColor,
             isDense: true,
@@ -96,15 +92,11 @@ class AppTextField extends StatelessWidget {
             suffixIcon: trailingAction,
             border: OutlineInputBorder(
               borderRadius: radius,
-              borderSide: BorderSide(
-                color: hasError ? AppColors.error : AppColors.border,
-              ),
+              borderSide: BorderSide(color: hasError ? AppColors.error : AppColors.border),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: radius,
-              borderSide: BorderSide(
-                color: hasError ? AppColors.error : AppColors.border,
-              ),
+              borderSide: BorderSide(color: hasError ? AppColors.error : AppColors.border),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: radius,
@@ -121,10 +113,7 @@ class AppTextField extends StatelessWidget {
         ),
         if (hasError) ...[
           const SizedBox(height: AppSpacing.xs),
-          Text(
-            errorText!,
-            style: AppTypography.bodySm.copyWith(color: AppColors.error),
-          ),
+          Text(errorText!, style: AppTypography.bodySm.copyWith(color: AppColors.error)),
         ],
       ],
     );

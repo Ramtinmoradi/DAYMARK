@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
@@ -35,15 +35,10 @@ class TaskCheckbox extends StatelessWidget {
       decoration: BoxDecoration(
         color: value ? AppColors.primaryNavy : AppColors.surface,
         borderRadius: AppRadius.smAll,
-        border: Border.all(
-          color: value ? AppColors.primaryNavy : AppColors.border,
-          width: 1.5,
-        ),
+        border: Border.all(color: value ? AppColors.primaryNavy : AppColors.border, width: 1.5),
       ),
       alignment: Alignment.center,
-      child: value
-          ? const Icon(Icons.check_rounded, size: 14, color: AppColors.surface)
-          : null,
+      child: value ? const Icon(Icons.check_rounded, size: 14, color: AppColors.surface) : null,
     );
 
     final hitTarget = Semantics(
@@ -52,10 +47,7 @@ class TaskCheckbox extends StatelessWidget {
       child: InkWell(
         onTap: enabled && onChanged != null ? () => onChanged!(!value) : null,
         borderRadius: AppRadius.smAll,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.sm),
-          child: box,
-        ),
+        child: Padding(padding: const EdgeInsets.all(AppSpacing.sm), child: box),
       ),
     );
 

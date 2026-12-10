@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../shared/extensions/context_extensions.dart';
 import '../../theme/app_colors.dart';
@@ -63,17 +63,9 @@ class AppConfirmDialog extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              title,
-              style: AppTypography.titleLg.copyWith(color: AppColors.deepNavy),
-            ),
+            Text(title, style: AppTypography.titleLg.copyWith(color: AppColors.deepNavy)),
             const SizedBox(height: AppSpacing.xs),
-            Text(
-              message,
-              style: AppTypography.bodyMd.copyWith(
-                color: AppColors.onSurfaceVariant,
-              ),
-            ),
+            Text(message, style: AppTypography.bodyMd.copyWith(color: AppColors.onSurfaceVariant)),
             const SizedBox(height: AppSpacing.lg),
             Row(
               children: [

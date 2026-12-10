@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
@@ -40,10 +40,7 @@ class AppEmptyState extends StatelessWidget {
           Container(
             width: 48,
             height: 48,
-            decoration: const BoxDecoration(
-              color: AppColors.mutedBlue,
-              shape: BoxShape.circle,
-            ),
+            decoration: const BoxDecoration(color: AppColors.mutedBlue, shape: BoxShape.circle),
             alignment: Alignment.center,
             child: Icon(icon, size: 24, color: AppColors.deepNavy),
           ),
@@ -57,18 +54,11 @@ class AppEmptyState extends StatelessWidget {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: AppTypography.bodySm.copyWith(
-              color: AppColors.onSurfaceVariant,
-            ),
+            style: AppTypography.bodySm.copyWith(color: AppColors.onSurfaceVariant),
           ),
           if (actionLabel != null && onAction != null) ...[
             const SizedBox(height: AppSpacing.lg),
-            AppButton(
-              label: actionLabel!,
-              fullWidth: false,
-              compact: true,
-              onPressed: onAction,
-            ),
+            AppButton(label: actionLabel!, fullWidth: false, compact: true, onPressed: onAction),
           ],
         ],
       ),

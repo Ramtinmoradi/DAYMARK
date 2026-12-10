@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
@@ -40,9 +40,7 @@ class AppPickerTile extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: AppTypography.labelMd.copyWith(
-                    color: AppColors.onSurfaceVariant,
-                  ),
+                  style: AppTypography.labelMd.copyWith(color: AppColors.onSurfaceVariant),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
