@@ -8,6 +8,7 @@ import 'package:daymark/core/result/result.dart';
 import 'package:daymark/features/profile/domain/repositories/profile_repository.dart';
 import 'package:daymark/features/profile/domain/usecases/get_user_profile.dart';
 import 'package:daymark/features/profile/domain/usecases/save_app_language.dart';
+import 'package:daymark/features/reminders/domain/entities/notification_interaction.dart';
 import 'package:daymark/features/reminders/domain/repositories/reminder_repository.dart';
 import 'package:daymark/features/reminders/domain/usecases/reconcile_reminders.dart';
 import 'package:daymark/features/tasks/domain/repositories/task_repository.dart';
@@ -28,6 +29,7 @@ class _MockSaveAppLanguage extends Mock implements SaveAppLanguage {}
 
 void main() {
   late StreamController<String> tapController;
+  late StreamController<NotificationInteraction> interactionController;
   late _MockReminderRepository reminderRepository;
   late AppLocaleCubit localeCubit;
   late ReconcileReminders reconcileReminders;
@@ -35,6 +37,8 @@ void main() {
 
   setUp(() {
     tapController = StreamController<String>.broadcast();
+    interactionController =
+        StreamController<NotificationInteraction>.broadcast();
     reminderRepository = _MockReminderRepository();
     final taskRepository = _MockTaskRepository();
     final profileRepository = _MockProfileRepository();
@@ -53,7 +57,11 @@ void main() {
         .thenAnswer((_) async => const Success(null));
     when(() => reminderRepository.notificationTapTaskIds)
         .thenAnswer((_) => tapController.stream);
+    when(() => reminderRepository.notificationInteractions)
+        .thenAnswer((_) => interactionController.stream);
     when(() => reminderRepository.consumeInitialNotificationTaskId())
+        .thenAnswer((_) async => null);
+    when(() => reminderRepository.consumeInitialNotificationInteraction())
         .thenAnswer((_) async => null);
     when(
       () => reminderRepository.reconcileAllReminders(
@@ -79,6 +87,7 @@ void main() {
 
   tearDown(() async {
     await tapController.close();
+    await interactionController.close();
     await localeCubit.close();
     appRouter.router.dispose();
   });
