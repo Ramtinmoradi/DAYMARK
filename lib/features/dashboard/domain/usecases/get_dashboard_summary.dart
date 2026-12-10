@@ -47,8 +47,9 @@ class GetDashboardSummary
       return ResultFailure(projectsResult.failureOrNull!);
     }
 
-    final notifResult = await _dashboardRepository.areNotificationsRead();
-    final notificationsRead = notifResult.valueOrNull ?? false;
+    final signatureResult = await _dashboardRepository
+        .getAcknowledgedUpcomingSignature();
+    final acknowledgedSignature = signatureResult.valueOrNull;
 
     final profileResult = await _profileRepository.getProfile();
     final displayName = profileResult.valueOrNull?.displayName;
@@ -96,7 +97,7 @@ class GetDashboardSummary
           return keyA.compareTo(keyB);
         });
 
-    final urgentNotifications =
+    final urgentList =
         tasks.where((t) {
           if (t.isCompleted) return false;
           return !DateTimeUtils.isBeforeDay(t.dueDate, today);
@@ -108,6 +109,19 @@ class GetDashboardSummary
           return keyA.compareTo(keyB);
         });
 
+    final topUrgent = urgentList.take(2).toList();
+    final currentSignature = topUrgent
+        .map(
+          (t) =>
+              '${t.id}:${DateTimeUtils.toIsoDate(t.dueDate)}:${t.dueTime}:${t.title}',
+        )
+        .join('|');
+
+    final notificationsRead =
+        topUrgent.isEmpty ||
+        (acknowledgedSignature != null &&
+            acknowledgedSignature == currentSignature);
+
     return Success(
       DashboardSummary(
         referenceDate: today,
@@ -118,8 +132,9 @@ class GetDashboardSummary
         remainingCount: remainingCount,
         nextActiveTask: nextActiveTask,
         upcomingDeadlines: upcomingDeadlines,
-        urgentNotifications: urgentNotifications.take(2).toList(),
+        urgentNotifications: topUrgent,
         notificationsRead: notificationsRead,
+        upcomingAlertSignature: currentSignature,
         projectNamesById: projectNamesById,
         displayName: displayName,
       ),

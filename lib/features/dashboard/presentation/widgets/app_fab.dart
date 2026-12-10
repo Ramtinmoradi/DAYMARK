@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design_system/theme/app_colors.dart';
 import '../../../../core/design_system/tokens/app_dimensions.dart';
@@ -45,11 +45,7 @@ class _AppFabState extends State<AppFab> {
               child: const SizedBox(
                 width: AppDimensions.fabSize,
                 height: AppDimensions.fabSize,
-                child: Icon(
-                  Icons.add_rounded,
-                  size: 26,
-                  color: AppColors.surface,
-                ),
+                child: Icon(Icons.add_rounded, size: 26, color: AppColors.surface),
               ),
             ),
           ),

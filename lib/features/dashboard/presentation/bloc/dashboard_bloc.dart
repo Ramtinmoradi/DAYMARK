@@ -1,6 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/usecase/usecase.dart';
 import '../../../tasks/domain/usecases/complete_task.dart';
 import '../../../tasks/domain/usecases/restore_task.dart';
 import '../../domain/usecases/get_dashboard_summary.dart';
@@ -73,7 +72,12 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     Emitter<DashboardState> emit,
   ) async {
     final current = state;
-    final result = await _markNotificationsRead(const NoParams());
+    final signature = current is DashboardLoaded
+        ? current.summary.upcomingAlertSignature
+        : '';
+    final result = await _markNotificationsRead(
+      MarkNotificationsReadParams(signature: signature),
+    );
     if (result.isFailure) {
       if (current is DashboardLoaded) {
         emit(current.copyWith(operationError: result.failureOrNull?.message));

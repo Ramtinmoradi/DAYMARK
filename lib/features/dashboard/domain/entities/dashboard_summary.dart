@@ -15,6 +15,7 @@ class DashboardSummary extends Equatable {
     required this.urgentNotifications,
     required this.notificationsRead,
     required this.projectNamesById,
+    this.upcomingAlertSignature = '',
     this.displayName,
   });
 
@@ -28,6 +29,7 @@ class DashboardSummary extends Equatable {
   final List<TaskEntity> upcomingDeadlines;
   final List<TaskEntity> urgentNotifications;
   final bool notificationsRead;
+  final String upcomingAlertSignature;
   final Map<String, String> projectNamesById;
   final String? displayName;
 
@@ -47,6 +49,7 @@ class DashboardSummary extends Equatable {
     upcomingDeadlines,
     urgentNotifications,
     notificationsRead,
+    upcomingAlertSignature,
     projectNamesById,
     displayName,
   ];

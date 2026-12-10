@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design_system/theme/app_colors.dart';
 import '../../../../core/design_system/theme/app_typography.dart';
@@ -34,9 +34,7 @@ class ProductivitySummaryCard extends StatelessWidget {
     final remStr = DateTimeUtils.formatInt(remainingCount, locale);
 
     final nextLabel = nextTaskTime != null
-        ? l10n.nextTaskTime(
-            DateTimeUtils.formatDisplayTime(nextTaskTime!, locale),
-          )
+        ? l10n.nextTaskTime(DateTimeUtils.formatDisplayTime(nextTaskTime!, locale))
         : (totalCount > 0 ? l10n.allClear : l10n.noTasks);
 
     return Container(
@@ -46,11 +44,7 @@ class ProductivitySummaryCard extends StatelessWidget {
         color: AppColors.deepNavy,
         borderRadius: AppRadius.lgAll,
         boxShadow: const [
-          BoxShadow(
-            color: AppColors.shadowTint,
-            blurRadius: 8,
-            offset: Offset(0, 2),
-          ),
+          BoxShadow(color: AppColors.shadowTint, blurRadius: 8, offset: Offset(0, 2)),
         ],
       ),
       child: Column(
@@ -66,9 +60,7 @@ class ProductivitySummaryCard extends StatelessWidget {
                   children: [
                     Text(
                       l10n.dailyProductivity,
-                      style: AppTypography.labelMd.copyWith(
-                        color: AppColors.mutedBlue,
-                      ),
+                      style: AppTypography.labelMd.copyWith(color: AppColors.mutedBlue),
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
@@ -89,15 +81,11 @@ class ProductivitySummaryCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: AppColors.primaryNavy,
                   borderRadius: AppRadius.fullAll,
-                  border: Border.all(
-                    color: AppColors.mutedBlue.withValues(alpha: 0.2),
-                  ),
+                  border: Border.all(color: AppColors.mutedBlue.withValues(alpha: 0.2)),
                 ),
                 child: Text(
                   locale == 'fa' ? '$pctStr٪' : '$pctStr%',
-                  style: AppTypography.monoSm.copyWith(
-                    color: AppColors.surface,
-                  ),
+                  style: AppTypography.monoSm.copyWith(color: AppColors.surface),
                 ),
               ),
             ],
@@ -120,12 +108,7 @@ class ProductivitySummaryCard extends StatelessWidget {
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
-              Text(
-                nextLabel,
-                style: AppTypography.monoSm.copyWith(
-                  color: AppColors.mutedBlue,
-                ),
-              ),
+              Text(nextLabel, style: AppTypography.monoSm.copyWith(color: AppColors.mutedBlue)),
             ],
           ),
         ],

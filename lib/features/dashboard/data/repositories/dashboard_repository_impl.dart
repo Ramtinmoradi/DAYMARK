@@ -27,4 +27,26 @@ class DashboardRepositoryImpl implements DashboardRepository {
       return ResultFailure(ErrorMapper.mapExceptionToFailure(e));
     }
   }
+
+  @override
+  Future<Result<String?>> getAcknowledgedUpcomingSignature() async {
+    try {
+      final signature = await _dataSource.getAcknowledgedUpcomingSignature();
+      return Success(signature);
+    } catch (e) {
+      return ResultFailure(ErrorMapper.mapExceptionToFailure(e));
+    }
+  }
+
+  @override
+  Future<Result<void>> saveAcknowledgedUpcomingSignature(
+    String signature,
+  ) async {
+    try {
+      await _dataSource.saveAcknowledgedUpcomingSignature(signature);
+      return const Success(null);
+    } catch (e) {
+      return ResultFailure(ErrorMapper.mapExceptionToFailure(e));
+    }
+  }
 }
