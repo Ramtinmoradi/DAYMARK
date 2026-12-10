@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../tasks/domain/entities/task.dart';
+
 sealed class DashboardEvent extends Equatable {
   const DashboardEvent();
 
@@ -14,6 +16,24 @@ final class DashboardLoadedEvent extends DashboardEvent {
 
   @override
   List<Object?> get props => [referenceDate];
+}
+
+final class DashboardTasksChanged extends DashboardEvent {
+  const DashboardTasksChanged(this.tasks);
+
+  final List<TaskEntity> tasks;
+
+  @override
+  List<Object?> get props => [tasks];
+}
+
+final class DashboardRefreshFailed extends DashboardEvent {
+  const DashboardRefreshFailed(this.message);
+
+  final String message;
+
+  @override
+  List<Object?> get props => [message];
 }
 
 final class DashboardTaskToggled extends DashboardEvent {
