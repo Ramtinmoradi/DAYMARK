@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../app/di/injection.dart';
 import '../../../../app/locale/app_locale_cubit.dart';
 import '../../../../app/router/route_names.dart';
+import '../../../../core/constants/app_assets.dart';
 import '../../../../core/design_system/theme/app_colors.dart';
 import '../../../../core/design_system/theme/app_typography.dart';
 import '../../../../core/design_system/tokens/app_dimensions.dart';
@@ -23,7 +23,13 @@ import '../../../../core/utils/date_time_utils.dart';
 import '../../../../shared/extensions/context_extensions.dart';
 import '../../../backup/domain/usecases/export_backup_json.dart';
 import '../../../backup/domain/usecases/import_backup_json.dart';
+import '../../../backup/domain/usecases/pick_backup_file.dart';
+import '../../../backup/domain/usecases/save_backup_file.dart';
 import '../../../backup/domain/usecases/validate_backup_json.dart';
+import '../../../reminders/domain/entities/reminder_permission_status.dart';
+import '../../../reminders/domain/usecases/get_reminder_permission_status.dart';
+import '../../../reminders/domain/usecases/open_reminder_settings.dart';
+import '../../../reminders/domain/usecases/request_reminder_permissions.dart';
 import '../bloc/profile_bloc.dart';
 import '../bloc/profile_event.dart';
 import '../bloc/profile_state.dart';
@@ -35,17 +41,67 @@ class ProfilePage extends StatefulWidget {
   State<ProfilePage> createState() => _ProfilePageState();
 }
 
-class _ProfilePageState extends State<ProfilePage> {
+class _ProfilePageState extends State<ProfilePage> with WidgetsBindingObserver {
   final TextEditingController _nameController = TextEditingController();
-  final TextEditingController _backupController = TextEditingController();
   bool _initializedField = false;
   bool _backupBusy = false;
+  bool _permissionBusy = false;
+  ReminderPermissionInfo? _permissionInfo;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadPermissionStatus();
+    });
+  }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _nameController.dispose();
-    _backupController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _loadPermissionStatus();
+    }
+  }
+
+  Future<void> _loadPermissionStatus() async {
+    if (!mounted) return;
+    final result = await getIt<GetReminderPermissionStatus>()(const NoParams());
+    if (!mounted) return;
+    result.fold(
+      onFailure: (_) {
+        context.showDaymarkToast(
+          context.l10n.reminderPermissionStatusError,
+          isError: true,
+        );
+      },
+      onSuccess: (info) => setState(() => _permissionInfo = info),
+    );
+  }
+
+  Future<void> _handlePermissionAction(BuildContext context) async {
+    if (_permissionBusy) return;
+    setState(() => _permissionBusy = true);
+    final info = _permissionInfo;
+    final result = info?.state == ReminderPermissionState.permanentlyDenied
+        ? await getIt<OpenReminderSettings>()(const NoParams())
+        : await getIt<RequestReminderPermissions>()(const NoParams());
+    if (!context.mounted) return;
+    setState(() => _permissionBusy = false);
+    result.fold(
+      onFailure: (_) => context.showDaymarkToast(
+        context.l10n.reminderPermissionActionError,
+        isError: true,
+      ),
+      onSuccess: (_) => _loadPermissionStatus(),
+    );
   }
 
   void _navigateBack(BuildContext context) {
@@ -83,33 +139,57 @@ class _ProfilePageState extends State<ProfilePage> {
     setState(() => _backupBusy = false);
 
     result.fold(
-      onFailure: (failure) => context.showDaymarkToast(failure.message, isError: true),
-      onSuccess: (jsonStr) {
-        _backupController.text = jsonStr;
+      onFailure: (failure) =>
+          context.showDaymarkToast(failure.message, isError: true),
+      onSuccess: (jsonStr) async {
+        final fileName =
+            'daymark_backup_${DateTimeUtils.toIsoDate(DateTimeUtils.today())}.json';
+        final saveResult = await getIt<SaveBackupFile>()(
+          SaveBackupFileParams(
+            json: jsonStr,
+            fileName: fileName,
+            dialogTitle: context.l10n.saveBackupFileDialog,
+          ),
+        );
+        if (!context.mounted) return;
+        saveResult.fold(
+          onFailure: (failure) => context.showDaymarkToast(
+            failure is BackupFileFailure && failure.code == 'save'
+                ? context.l10n.backupFileSaveError
+                : failure.message,
+            isError: true,
+          ),
+          onSuccess: (path) {
+            if (path != null && path.isNotEmpty) {
+              context.showDaymarkToast(context.l10n.backupFileSavedToast);
+            }
+          },
+        );
       },
     );
-  }
-
-  Future<void> _copyBackup(BuildContext context) async {
-    final text = _backupController.text.trim();
-    if (text.isEmpty) {
-      context.showDaymarkToast(context.l10n.backupEmptyError, isError: true);
-      return;
-    }
-    await Clipboard.setData(ClipboardData(text: text));
-    if (!context.mounted) return;
-    context.showDaymarkToast(context.l10n.backupCopiedToast);
   }
 
   Future<void> _restoreBackup(BuildContext context) async {
     if (_backupBusy) return;
     final l10n = context.l10n;
     final locale = context.localeCode;
-    final rawJson = _backupController.text.trim();
-    if (rawJson.isEmpty) {
-      context.showDaymarkToast(l10n.backupEmptyError, isError: true);
+
+    setState(() => _backupBusy = true);
+    final fileResult = await getIt<PickBackupFile>()(const NoParams());
+    if (!context.mounted) return;
+    setState(() => _backupBusy = false);
+    if (fileResult.isFailure) {
+      final failure = fileResult.failureOrNull!;
+      context.showDaymarkToast(
+        failure is BackupFileFailure && failure.code == 'pick'
+            ? l10n.backupFilePickError
+            : failure.message,
+        isError: true,
+      );
       return;
     }
+    final rawJson = fileResult.valueOrNull;
+    if (rawJson == null || rawJson.trim().isEmpty) return;
 
     setState(() => _backupBusy = true);
     final previewResult = await getIt<ValidateBackupJson>()(
@@ -120,7 +200,9 @@ class _ProfilePageState extends State<ProfilePage> {
 
     if (previewResult.isFailure) {
       final failure = previewResult.failureOrNull!;
-      final msg = failure is BackupValidationFailure && failure.code == 'backup_duplicate_id'
+      final msg =
+          failure is BackupValidationFailure &&
+              failure.code == 'backup_duplicate_id'
           ? l10n.backupDuplicateIdError
           : l10n.backupInvalidError;
       context.showDaymarkToast(msg, isError: true);
@@ -141,7 +223,9 @@ class _ProfilePageState extends State<ProfilePage> {
     if (confirmed != true || !context.mounted) return;
 
     setState(() => _backupBusy = true);
-    final importResult = await getIt<ImportBackupJson>()(ImportBackupJsonParams(rawJson: rawJson));
+    final importResult = await getIt<ImportBackupJson>()(
+      ImportBackupJsonParams(rawJson: rawJson),
+    );
     if (!context.mounted) return;
     setState(() => _backupBusy = false);
 
@@ -151,7 +235,9 @@ class _ProfilePageState extends State<ProfilePage> {
       },
       onSuccess: (summary) async {
         if (summary.languageCode != null) {
-          await context.read<AppLocaleCubit>().changeLanguage(summary.languageCode!);
+          await context.read<AppLocaleCubit>().changeLanguage(
+            summary.languageCode!,
+          );
         }
         if (!context.mounted) return;
         _initializedField = false;
@@ -224,7 +310,9 @@ class _ProfilePageState extends State<ProfilePage> {
     final l10n = context.l10n;
 
     if (state is ProfileLoading || state is ProfileInitial) {
-      return const Center(child: CircularProgressIndicator(color: AppColors.primaryNavy));
+      return const Center(
+        child: CircularProgressIndicator(color: AppColors.primaryNavy),
+      );
     }
 
     if (state is ProfileError) {
@@ -238,8 +326,12 @@ class _ProfilePageState extends State<ProfilePage> {
       return const SizedBox.shrink();
     }
 
-    final currentName = state.profile.hasDisplayName ? state.profile.displayName! : l10n.noNameSet;
-    final validationError = state.validationError != null ? l10n.validationNameRequired : null;
+    final currentName = state.profile.hasDisplayName
+        ? state.profile.displayName!
+        : l10n.noNameSet;
+    final validationError = state.validationError != null
+        ? l10n.validationNameRequired
+        : null;
     final activeLanguageCode = context.select<AppLocaleCubit, String>(
       (cubit) => cubit.state.languageCode,
     );
@@ -312,6 +404,10 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
           ),
           const SizedBox(height: AppSpacing.xl),
+          _buildNotificationSettings(context),
+          const SizedBox(height: AppSpacing.xl),
+          _buildAboutSection(context),
+          const SizedBox(height: AppSpacing.xl),
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(AppSpacing.xl),
@@ -369,32 +465,23 @@ class _ProfilePageState extends State<ProfilePage> {
                       child: AppButton(
                         label: l10n.exportBackupAction,
                         isLoading: _backupBusy,
-                        onPressed: _backupBusy ? null : () => _exportBackup(context),
+                        onPressed: _backupBusy
+                            ? null
+                            : () => _exportBackup(context),
                       ),
                     ),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: AppButton(
-                        label: l10n.copyBackupAction,
+                        label: l10n.restoreBackupAction,
                         variant: AppButtonVariant.secondary,
-                        onPressed: _backupBusy ? null : () => _copyBackup(context),
+                        isLoading: _backupBusy,
+                        onPressed: _backupBusy
+                            ? null
+                            : () => _restoreBackup(context),
                       ),
                     ),
                   ],
-                ),
-                const SizedBox(height: AppSpacing.md),
-                AppTextField(
-                  controller: _backupController,
-                  label: 'JSON',
-                  hint: l10n.pasteBackupHint,
-                  maxLines: 5,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                AppButton(
-                  label: l10n.restoreBackupAction,
-                  variant: AppButtonVariant.secondary,
-                  isLoading: _backupBusy,
-                  onPressed: _backupBusy ? null : () => _restoreBackup(context),
                 ),
               ],
             ),
@@ -403,10 +490,101 @@ class _ProfilePageState extends State<ProfilePage> {
       ),
     );
   }
+
+  Widget _buildAboutSection(BuildContext context) {
+    final l10n = context.l10n;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.xl),
+      decoration: BoxDecoration(
+        color: AppColors.brandWhite,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Image.asset(
+            AppAssets.horizontalLogo,
+            height: 96,
+            fit: BoxFit.contain,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(l10n.aboutDaymarkTitle, style: AppTypography.titleLg),
+          const SizedBox(height: AppSpacing.xs),
+          Text(l10n.aboutDaymarkDescription, style: AppTypography.bodySm),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNotificationSettings(BuildContext context) {
+    final l10n = context.l10n;
+    final info = _permissionInfo;
+    final statusText = switch (info?.state) {
+      null => l10n.reminderPermissionStatusLoading,
+      ReminderPermissionState.notRequested =>
+        l10n.reminderPermissionNotRequested,
+      ReminderPermissionState.granted => l10n.reminderPermissionGranted,
+      ReminderPermissionState.denied => l10n.reminderPermissionDenied,
+      ReminderPermissionState.permanentlyDenied =>
+        l10n.reminderPermissionPermanentlyDenied,
+      ReminderPermissionState.unsupported => l10n.reminderPermissionUnsupported,
+    };
+    final needsAction =
+        info?.state == ReminderPermissionState.notRequested ||
+        info?.state == ReminderPermissionState.denied ||
+        info?.state == ReminderPermissionState.permanentlyDenied;
+    final actionLabel = info?.state == ReminderPermissionState.permanentlyDenied
+        ? l10n.reminderOpenSettings
+        : l10n.reminderEnableNotifications;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.xl),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.reminderPermissionTitle, style: AppTypography.titleLg),
+          const SizedBox(height: AppSpacing.xs),
+          Text(statusText, style: AppTypography.bodySm),
+          if (info?.state == ReminderPermissionState.granted &&
+              !info!.exactAlarmsGranted) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              l10n.reminderExactAlarmUnavailable,
+              style: AppTypography.bodySm.copyWith(
+                color: AppColors.onSoftOrange,
+              ),
+            ),
+          ],
+          if (needsAction) ...[
+            const SizedBox(height: AppSpacing.md),
+            AppButton(
+              label: actionLabel,
+              isLoading: _permissionBusy,
+              onPressed: _permissionBusy
+                  ? null
+                  : () => _handlePermissionAction(context),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }
 
 class _LanguageOptionTile extends StatelessWidget {
-  const _LanguageOptionTile({required this.label, required this.isSelected, required this.onTap});
+  const _LanguageOptionTile({
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+  });
 
   final String label;
   final bool isSelected;
@@ -424,11 +602,16 @@ class _LanguageOptionTile extends StatelessWidget {
         child: AnimatedContainer(
           duration: AppMotion.stateChange,
           curve: AppMotion.stateChangeCurve,
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.md, horizontal: AppSpacing.lg),
+          padding: const EdgeInsets.symmetric(
+            vertical: AppSpacing.md,
+            horizontal: AppSpacing.lg,
+          ),
           decoration: BoxDecoration(
             color: isSelected ? AppColors.primaryNavy : AppColors.background,
             borderRadius: AppRadius.defaultAll,
-            border: Border.all(color: isSelected ? AppColors.primaryNavy : AppColors.border),
+            border: Border.all(
+              color: isSelected ? AppColors.primaryNavy : AppColors.border,
+            ),
           ),
           alignment: Alignment.center,
           child: Text(
