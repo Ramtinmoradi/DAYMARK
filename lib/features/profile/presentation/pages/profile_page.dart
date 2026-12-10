@@ -16,6 +16,7 @@ import '../../../../core/design_system/widgets/buttons/app_button.dart';
 import '../../../../core/design_system/widgets/buttons/app_icon_button.dart';
 import '../../../../core/design_system/widgets/common/storage_error_banner.dart';
 import '../../../../core/design_system/widgets/dialogs/app_confirm_dialog.dart';
+import '../../../../core/design_system/widgets/inputs/app_dropdown.dart';
 import '../../../../core/design_system/widgets/inputs/app_text_field.dart';
 import '../../../../core/error/failures.dart';
 import '../../../../core/usecase/usecase.dart';
@@ -30,6 +31,9 @@ import '../../../reminders/domain/entities/reminder_permission_status.dart';
 import '../../../reminders/domain/usecases/get_reminder_permission_status.dart';
 import '../../../reminders/domain/usecases/open_reminder_settings.dart';
 import '../../../reminders/domain/usecases/request_reminder_permissions.dart';
+import '../../../reminders/presentation/bloc/reminder_preferences_bloc.dart';
+import '../../../reminders/presentation/bloc/reminder_preferences_event.dart';
+import '../../../reminders/presentation/bloc/reminder_preferences_state.dart';
 import '../bloc/profile_bloc.dart';
 import '../bloc/profile_event.dart';
 import '../bloc/profile_state.dart';
@@ -257,50 +261,55 @@ class _ProfilePageState extends State<ProfilePage> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: BlocConsumer<ProfileBloc, ProfileState>(
-          listener: (context, state) {
-            if (state is ProfileLoaded) {
-              if (!_initializedField) {
-                _initializedField = true;
-                _nameController.text = state.profile.displayName ?? '';
+    return BlocProvider(
+      create: (_) =>
+          getIt<ReminderPreferencesBloc>()
+            ..add(const ReminderPreferencesLoadRequested()),
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: SafeArea(
+          child: BlocConsumer<ProfileBloc, ProfileState>(
+            listener: (context, state) {
+              if (state is ProfileLoaded) {
+                if (!_initializedField) {
+                  _initializedField = true;
+                  _nameController.text = state.profile.displayName ?? '';
+                }
+                if (state.isErrorStatus && state.statusMessage != null) {
+                  context.showDaymarkToast(state.statusMessage!, isError: true);
+                } else if (state.statusCode == ProfileStatusCode.nameSaved) {
+                  context.showDaymarkToast(l10n.nameSavedToast);
+                }
               }
-              if (state.isErrorStatus && state.statusMessage != null) {
-                context.showDaymarkToast(state.statusMessage!, isError: true);
-              } else if (state.statusCode == ProfileStatusCode.nameSaved) {
-                context.showDaymarkToast(l10n.nameSavedToast);
-              }
-            }
-          },
-          builder: (context, state) {
-            return Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.xl,
-                    AppSpacing.xxl,
-                    AppSpacing.xl,
-                    AppSpacing.md,
+            },
+            builder: (context, state) {
+              return Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.xl,
+                      AppSpacing.xxl,
+                      AppSpacing.xl,
+                      AppSpacing.md,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        AppIconButton(
+                          icon: Icons.arrow_back_rounded,
+                          semanticLabel: l10n.goBackSemantic,
+                          onPressed: () => _navigateBack(context),
+                        ),
+                        Text(l10n.profileTitle, style: AppTypography.titleLg),
+                        const SizedBox(width: AppDimensions.iconButtonSize),
+                      ],
+                    ),
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      AppIconButton(
-                        icon: Icons.arrow_back_rounded,
-                        semanticLabel: l10n.goBackSemantic,
-                        onPressed: () => _navigateBack(context),
-                      ),
-                      Text(l10n.profileTitle, style: AppTypography.titleLg),
-                      const SizedBox(width: AppDimensions.iconButtonSize),
-                    ],
-                  ),
-                ),
-                Expanded(child: _buildBody(context, state)),
-              ],
-            );
-          },
+                  Expanded(child: _buildBody(context, state)),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
@@ -520,61 +529,125 @@ class _ProfilePageState extends State<ProfilePage> with WidgetsBindingObserver {
 
   Widget _buildNotificationSettings(BuildContext context) {
     final l10n = context.l10n;
-    final info = _permissionInfo;
-    final statusText = switch (info?.state) {
-      null => l10n.reminderPermissionStatusLoading,
-      ReminderPermissionState.notRequested =>
-        l10n.reminderPermissionNotRequested,
-      ReminderPermissionState.granted => l10n.reminderPermissionGranted,
-      ReminderPermissionState.denied => l10n.reminderPermissionDenied,
-      ReminderPermissionState.permanentlyDenied =>
-        l10n.reminderPermissionPermanentlyDenied,
-      ReminderPermissionState.unsupported => l10n.reminderPermissionUnsupported,
-    };
-    final needsAction =
-        info?.state == ReminderPermissionState.notRequested ||
-        info?.state == ReminderPermissionState.denied ||
-        info?.state == ReminderPermissionState.permanentlyDenied;
-    final actionLabel = info?.state == ReminderPermissionState.permanentlyDenied
-        ? l10n.reminderOpenSettings
-        : l10n.reminderEnableNotifications;
+    return BlocConsumer<ReminderPreferencesBloc, ReminderPreferencesState>(
+      listener: (context, state) {
+        if (state is ReminderPreferencesLoaded) {
+          if (state.didSave) {
+            context.showDaymarkToast(l10n.snoozeDurationSavedToast);
+          } else if (state.errorMessage != null) {
+            context.showDaymarkToast(
+              l10n.snoozeDurationSaveError,
+              isError: true,
+            );
+          }
+        } else if (state is ReminderPreferencesError) {
+          context.showDaymarkToast(l10n.snoozeDurationLoadError, isError: true);
+        }
+      },
+      builder: (context, preferencesState) {
+        final info = _permissionInfo;
+        final statusText = switch (info?.state) {
+          null => l10n.reminderPermissionStatusLoading,
+          ReminderPermissionState.notRequested =>
+            l10n.reminderPermissionNotRequested,
+          ReminderPermissionState.granted => l10n.reminderPermissionGranted,
+          ReminderPermissionState.denied => l10n.reminderPermissionDenied,
+          ReminderPermissionState.permanentlyDenied =>
+            l10n.reminderPermissionPermanentlyDenied,
+          ReminderPermissionState.unsupported =>
+            l10n.reminderPermissionUnsupported,
+        };
+        final needsAction =
+            info?.state == ReminderPermissionState.notRequested ||
+            info?.state == ReminderPermissionState.denied ||
+            info?.state == ReminderPermissionState.permanentlyDenied;
+        final actionLabel =
+            info?.state == ReminderPermissionState.permanentlyDenied
+            ? l10n.reminderOpenSettings
+            : l10n.reminderEnableNotifications;
+        final snoozeMinutes = preferencesState is ReminderPreferencesLoaded
+            ? preferencesState.snoozeDurationMinutes
+            : 30;
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: AppRadius.lgAll,
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(l10n.reminderPermissionTitle, style: AppTypography.titleLg),
-          const SizedBox(height: AppSpacing.xs),
-          Text(statusText, style: AppTypography.bodySm),
-          if (info?.state == ReminderPermissionState.granted &&
-              !info!.exactAlarmsGranted) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              l10n.reminderExactAlarmUnavailable,
-              style: AppTypography.bodySm.copyWith(
-                color: AppColors.onSoftOrange,
+        return Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: AppRadius.lgAll,
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l10n.reminderPermissionTitle, style: AppTypography.titleLg),
+              const SizedBox(height: AppSpacing.xs),
+              Text(statusText, style: AppTypography.bodySm),
+              if (info?.state == ReminderPermissionState.granted &&
+                  !info!.exactAlarmsGranted) ...[
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  l10n.reminderExactAlarmUnavailable,
+                  style: AppTypography.bodySm.copyWith(
+                    color: AppColors.onSoftOrange,
+                  ),
+                ),
+              ],
+              if (needsAction) ...[
+                const SizedBox(height: AppSpacing.md),
+                AppButton(
+                  label: actionLabel,
+                  isLoading: _permissionBusy,
+                  onPressed: _permissionBusy
+                      ? null
+                      : () => _handlePermissionAction(context),
+                ),
+              ],
+              const SizedBox(height: AppSpacing.xl),
+              Text(l10n.snoozeDurationLabel, style: AppTypography.titleMd),
+              const SizedBox(height: AppSpacing.xs),
+              Text(l10n.snoozeDurationDescription, style: AppTypography.bodySm),
+              const SizedBox(height: AppSpacing.md),
+              AppDropdown<int>(
+                value: snoozeMinutes,
+                label: l10n.snoozeDurationLabel,
+                enabled:
+                    preferencesState is ReminderPreferencesLoaded &&
+                    !preferencesState.isSaving,
+                items: [
+                  DropdownMenuItem(
+                    value: 5,
+                    child: Text(l10n.snoozeDuration5Minutes),
+                  ),
+                  DropdownMenuItem(
+                    value: 10,
+                    child: Text(l10n.snoozeDuration10Minutes),
+                  ),
+                  DropdownMenuItem(
+                    value: 15,
+                    child: Text(l10n.snoozeDuration15Minutes),
+                  ),
+                  DropdownMenuItem(
+                    value: 30,
+                    child: Text(l10n.snoozeDuration30Minutes),
+                  ),
+                  DropdownMenuItem(
+                    value: 60,
+                    child: Text(l10n.snoozeDuration60Minutes),
+                  ),
+                ],
+                onChanged: (minutes) {
+                  if (minutes != null) {
+                    context.read<ReminderPreferencesBloc>().add(
+                      ReminderPreferencesDurationChanged(minutes),
+                    );
+                  }
+                },
               ),
-            ),
-          ],
-          if (needsAction) ...[
-            const SizedBox(height: AppSpacing.md),
-            AppButton(
-              label: actionLabel,
-              isLoading: _permissionBusy,
-              onPressed: _permissionBusy
-                  ? null
-                  : () => _handlePermissionAction(context),
-            ),
-          ],
-        ],
-      ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
