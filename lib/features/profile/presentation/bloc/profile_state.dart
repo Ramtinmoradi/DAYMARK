@@ -2,6 +2,10 @@ import 'package:equatable/equatable.dart';
 
 import '../../domain/entities/user_profile.dart';
 
+enum ProfileStatusCode {
+  nameSaved,
+}
+
 sealed class ProfileState extends Equatable {
   const ProfileState();
 
@@ -23,6 +27,7 @@ final class ProfileLoaded extends ProfileState {
     this.isSaving = false,
     this.validationError,
     this.statusMessage,
+    this.statusCode,
     this.isErrorStatus = false,
     this.onboardingFinished = false,
   });
@@ -31,6 +36,7 @@ final class ProfileLoaded extends ProfileState {
   final bool isSaving;
   final String? validationError;
   final String? statusMessage;
+  final ProfileStatusCode? statusCode;
   final bool isErrorStatus;
   final bool onboardingFinished;
 
@@ -41,6 +47,8 @@ final class ProfileLoaded extends ProfileState {
     bool clearValidationError = false,
     String? statusMessage,
     bool clearStatusMessage = false,
+    ProfileStatusCode? statusCode,
+    bool clearStatusCode = false,
     bool? isErrorStatus,
     bool? onboardingFinished,
   }) {
@@ -53,6 +61,7 @@ final class ProfileLoaded extends ProfileState {
       statusMessage: clearStatusMessage
           ? null
           : (statusMessage ?? this.statusMessage),
+      statusCode: clearStatusCode ? null : (statusCode ?? this.statusCode),
       isErrorStatus: isErrorStatus ?? this.isErrorStatus,
       onboardingFinished: onboardingFinished ?? this.onboardingFinished,
     );
@@ -64,6 +73,7 @@ final class ProfileLoaded extends ProfileState {
     isSaving,
     validationError,
     statusMessage,
+    statusCode,
     isErrorStatus,
     onboardingFinished,
   ];

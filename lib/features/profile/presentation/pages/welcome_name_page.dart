@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/router/route_names.dart';
 import '../../../../core/design_system/theme/app_colors.dart';
@@ -59,14 +59,11 @@ class _WelcomeNamePageState extends State<WelcomeNamePage> {
           },
           builder: (context, state) {
             final isSaving = state is ProfileLoaded && state.isSaving;
-            final validationError =
-                state is ProfileLoaded && state.validationError != null
+            final validationError = state is ProfileLoaded && state.validationError != null
                 ? l10n.validationNameRequired
                 : null;
             final statusError =
-                state is ProfileLoaded &&
-                    state.isErrorStatus &&
-                    state.statusMessage != null
+                state is ProfileLoaded && state.isErrorStatus && state.statusMessage != null
                 ? state.statusMessage
                 : null;
 
@@ -101,16 +98,11 @@ class _WelcomeNamePageState extends State<WelcomeNamePage> {
                           ),
                         ),
                         const SizedBox(height: AppSpacing.lg),
-                        Text(
-                          l10n.welcomeTitle,
-                          style: AppTypography.headlineLg,
-                        ),
+                        Text(l10n.welcomeTitle, style: AppTypography.headlineLg),
                         const SizedBox(height: AppSpacing.xs),
                         Text(
                           l10n.welcomeSubtitle,
-                          style: AppTypography.bodyMd.copyWith(
-                            color: AppColors.onSurfaceVariant,
-                          ),
+                          style: AppTypography.bodyMd.copyWith(color: AppColors.onSurfaceVariant),
                         ),
                         if (statusError != null) ...[
                           const SizedBox(height: AppSpacing.lg),

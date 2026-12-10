@@ -78,7 +78,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
         ProfileLoaded(
           profile: updatedProfile,
           isSaving: false,
-          statusMessage: 'Name saved',
+          statusCode: ProfileStatusCode.nameSaved,
           onboardingFinished: true,
         ),
       ),
