@@ -1,11 +1,10 @@
-import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/app.dart';
 import 'app/di/injection.dart';
 import 'app/router/route_names.dart';
+import 'app/splash/daymark_splash_screen.dart';
 import 'config/app_build_config.dart';
-import 'core/constants/app_assets.dart';
 import 'core/design_system/theme/app_colors.dart';
 import 'core/design_system/theme/app_theme.dart';
 import 'core/design_system/tokens/app_spacing.dart';
@@ -15,10 +14,11 @@ import 'features/profile/domain/usecases/get_user_profile.dart';
 import 'l10n/app_localizations.dart';
 
 Future<void> bootstrap() async {
-  final widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
-  FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
-  runApp(const _DaymarkBootstrapSplash());
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(DaymarkBootstrapApp(startup: _initializeApplication()));
+}
 
+Future<BootstrapOutcome> _initializeApplication() async {
   try {
     await configureDependencies();
     final profileResult = await getIt<GetUserProfile>()(const NoParams());
@@ -33,39 +33,100 @@ Future<void> bootstrap() async {
       onFailure: (_) => AppBuildConfig.resolveDefaultLanguageCode(),
       onSuccess: (profile) => profile.languageCode,
     );
-    runApp(
-      DaymarkApp(
-        initialLocation: initialRoute,
-        initialLanguageCode: initialLanguageCode,
-      ),
+    return BootstrapReady(
+      initialLocation: initialRoute,
+      initialLanguageCode: initialLanguageCode,
     );
   } catch (e) {
-    runApp(_StorageStartupFailureApp(errorMessage: e.toString()));
-  } finally {
-    FlutterNativeSplash.remove();
+    return BootstrapFailed(errorMessage: e.toString());
   }
 }
 
-class _DaymarkBootstrapSplash extends StatelessWidget {
-  const _DaymarkBootstrapSplash();
+sealed class BootstrapOutcome {
+  const BootstrapOutcome();
+}
+
+final class BootstrapReady extends BootstrapOutcome {
+  const BootstrapReady({
+    required this.initialLocation,
+    required this.initialLanguageCode,
+  });
+
+  final String initialLocation;
+  final String initialLanguageCode;
+}
+
+final class BootstrapFailed extends BootstrapOutcome {
+  const BootstrapFailed({required this.errorMessage});
+
+  final String errorMessage;
+}
+
+class DaymarkBootstrapApp extends StatefulWidget {
+  const DaymarkBootstrapApp({
+    required this.startup,
+    this.readyBuilder,
+    super.key,
+  });
+
+  final Future<BootstrapOutcome> startup;
+  final Widget Function(BootstrapReady)? readyBuilder;
+
+  @override
+  State<DaymarkBootstrapApp> createState() => _DaymarkBootstrapAppState();
+}
+
+class _DaymarkBootstrapAppState extends State<DaymarkBootstrapApp> {
+  BootstrapOutcome? _outcome;
+  bool _animationComplete = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.startup.then(
+      (outcome) {
+        if (mounted) {
+          setState(() => _outcome = outcome);
+        }
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        if (mounted) {
+          setState(
+            () => _outcome = BootstrapFailed(errorMessage: error.toString()),
+          );
+        }
+      },
+    );
+  }
+
+  void _handleAnimationComplete() {
+    if (_animationComplete) return;
+    setState(() => _animationComplete = true);
+  }
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
-      debugShowCheckedModeBanner: false,
-      color: AppColors.brandWhite,
-      home: Scaffold(
-        backgroundColor: AppColors.brandWhite,
-        body: Center(
-          child: Image(
-            image: AssetImage(AppAssets.primaryLogo),
-            width: 240,
-            height: 240,
-            fit: BoxFit.contain,
-          ),
+    final outcome = _outcome;
+    if (outcome == null || !_animationComplete) {
+      return MaterialApp(
+        debugShowCheckedModeBanner: false,
+        color: AppColors.brandWhite,
+        home: DaymarkSplashScreen(
+          onAnimationComplete: _handleAnimationComplete,
         ),
-      ),
-    );
+      );
+    }
+
+    if (outcome is BootstrapFailed) {
+      return _StorageStartupFailureApp(errorMessage: outcome.errorMessage);
+    }
+
+    final ready = outcome as BootstrapReady;
+    return widget.readyBuilder?.call(ready) ??
+        DaymarkApp(
+          initialLocation: ready.initialLocation,
+          initialLanguageCode: ready.initialLanguageCode,
+        );
   }
 }
 
