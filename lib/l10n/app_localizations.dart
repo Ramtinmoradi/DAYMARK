@@ -1397,6 +1397,84 @@ abstract class AppLocalizations {
   /// **'Unable to synchronize local reminders.'**
   String get reminderSyncError;
 
+  /// No description provided for @snoozeDurationLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind me later'**
+  String get snoozeDurationLabel;
+
+  /// No description provided for @snoozeDurationDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose how long DAYMARK waits before reminding you again.'**
+  String get snoozeDurationDescription;
+
+  /// No description provided for @snoozeDuration5Minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'5 minutes'**
+  String get snoozeDuration5Minutes;
+
+  /// No description provided for @snoozeDuration10Minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'10 minutes'**
+  String get snoozeDuration10Minutes;
+
+  /// No description provided for @snoozeDuration15Minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'15 minutes'**
+  String get snoozeDuration15Minutes;
+
+  /// No description provided for @snoozeDuration30Minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'30 minutes'**
+  String get snoozeDuration30Minutes;
+
+  /// No description provided for @snoozeDuration60Minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'60 minutes'**
+  String get snoozeDuration60Minutes;
+
+  /// No description provided for @snoozeDurationSavedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Snooze duration saved.'**
+  String get snoozeDurationSavedToast;
+
+  /// No description provided for @snoozeDurationSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to save snooze duration.'**
+  String get snoozeDurationSaveError;
+
+  /// No description provided for @snoozeDurationLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load snooze duration.'**
+  String get snoozeDurationLoadError;
+
+  /// No description provided for @notificationActionDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get notificationActionDone;
+
+  /// No description provided for @notificationActionSnooze.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind me later'**
+  String get notificationActionSnooze;
+
+  /// No description provided for @notificationActionError.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to process the notification action.'**
+  String get notificationActionError;
+
   /// No description provided for @backupRestoreTitle.
   ///
   /// In en, this message translates to:
