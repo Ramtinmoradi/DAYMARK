@@ -26,12 +26,14 @@ abstract interface class LocalStorage {
   );
   Future<void> deleteRecord(String boxName, String key);
   Future<void> clearBox(String boxName);
+  Stream<void> watchBoxChanges(String boxName);
 
   Future<bool?> readBool(String boxName, String key);
   Future<void> writeBool(String boxName, String key, bool value);
 
   Future<String?> readString(String boxName, String key);
   Future<void> writeString(String boxName, String key, String value);
+  Future<Map<String, String>> readStringEntries(String boxName);
 
   Future<int?> readInt(String boxName, String key);
   Future<void> writeInt(String boxName, String key, int value);
@@ -237,6 +239,12 @@ final class HiveLocalStorageImpl implements LocalStorage {
   }
 
   @override
+  Stream<void> watchBoxChanges(String boxName) {
+    final box = _requireBox(boxName);
+    return box.watch().map((_) {});
+  }
+
+  @override
   Future<bool?> readBool(String boxName, String key) async {
     try {
       final box = _requireBox(boxName);
@@ -287,6 +295,26 @@ final class HiveLocalStorageImpl implements LocalStorage {
       rethrow;
     } catch (e) {
       throw StorageException('Failed to save setting "$key": $e');
+    }
+  }
+
+  @override
+  Future<Map<String, String>> readStringEntries(String boxName) async {
+    try {
+      final box = _requireBox(boxName);
+      final entries = <String, String>{};
+      for (final key in box.keys) {
+        if (key is! String) continue;
+        final raw = box.get(key);
+        if (raw is String) {
+          entries[key] = raw;
+        }
+      }
+      return entries;
+    } on AppException {
+      rethrow;
+    } catch (e) {
+      throw StorageException('Failed to read string settings: $e');
     }
   }
 
