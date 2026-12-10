@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../config/app_build_config.dart';
 import '../core/constants/app_constants.dart';
 import '../core/design_system/theme/app_theme.dart';
+import '../features/reminders/domain/entities/notification_interaction.dart';
 import '../features/reminders/domain/repositories/reminder_repository.dart';
 import '../features/reminders/domain/usecases/reconcile_reminders.dart';
 import '../l10n/app_localizations.dart';
@@ -14,6 +15,7 @@ import 'di/injection.dart';
 import 'locale/app_locale_cubit.dart';
 import 'router/app_router.dart';
 import 'router/route_names.dart';
+import 'services/notification_action_handler.dart';
 
 class DaymarkApp extends StatefulWidget {
   const DaymarkApp({
@@ -22,6 +24,7 @@ class DaymarkApp extends StatefulWidget {
     this.localeCubit,
     this.reminderRepository,
     this.reconcileReminders,
+    this.notificationActionHandler,
     this.appRouter,
     super.key,
   });
@@ -31,6 +34,7 @@ class DaymarkApp extends StatefulWidget {
   final AppLocaleCubit? localeCubit;
   final ReminderRepository? reminderRepository;
   final ReconcileReminders? reconcileReminders;
+  final NotificationActionHandler? notificationActionHandler;
   final AppRouter? appRouter;
 
   @override
@@ -44,6 +48,8 @@ class _DaymarkAppState extends State<DaymarkApp> with WidgetsBindingObserver {
   ReminderRepository? _reminderRepository;
   ReconcileReminders? _reconcileReminders;
   StreamSubscription<String>? _tapSubscription;
+  StreamSubscription<NotificationInteraction>? _interactionSubscription;
+  NotificationActionHandler? _notificationActionHandler;
 
   @override
   void initState() {
@@ -74,9 +80,17 @@ class _DaymarkAppState extends State<DaymarkApp> with WidgetsBindingObserver {
             ? getIt<ReconcileReminders>()
             : null);
 
+    _notificationActionHandler =
+        widget.notificationActionHandler ??
+        (getIt.isRegistered<NotificationActionHandler>()
+            ? getIt<NotificationActionHandler>()
+            : null);
+
     _tapSubscription = _reminderRepository?.notificationTapTaskIds.listen(
       _openTaskFromNotification,
     );
+    _interactionSubscription = _reminderRepository?.notificationInteractions
+        .listen(_handleNotificationInteraction);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _initializeAndReconcileOnStartup();
@@ -99,7 +113,40 @@ class _DaymarkAppState extends State<DaymarkApp> with WidgetsBindingObserver {
     if (initialTaskId != null && initialTaskId.isNotEmpty && mounted) {
       _openTaskFromNotification(initialTaskId);
     }
+    final initialInteraction = await _reminderRepository
+        ?.consumeInitialNotificationInteraction();
+    if (initialInteraction != null && mounted) {
+      await _handleNotificationInteraction(initialInteraction);
+    }
     await _reconcileActiveReminders();
+  }
+
+  Future<void> _handleNotificationInteraction(
+    NotificationInteraction interaction,
+  ) async {
+    if (interaction.type == NotificationInteractionType.tap) return;
+    final handler = _notificationActionHandler;
+    if (handler == null) {
+      _showReminderError();
+      return;
+    }
+    final result = await handler.handle(
+      interaction,
+      localeCode: _localeCubit.state.languageCode,
+    );
+    if (result.isFailure) {
+      _showNotificationActionError();
+    }
+  }
+
+  void _showNotificationActionError() {
+    if (!mounted) return;
+    final context =
+        _appRouter.router.routerDelegate.navigatorKey.currentContext;
+    if (context == null || !context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(context.l10n.notificationActionError)),
+    );
   }
 
   Future<void> _reconcileActiveReminders() async {
@@ -139,6 +186,7 @@ class _DaymarkAppState extends State<DaymarkApp> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _tapSubscription?.cancel();
+    _interactionSubscription?.cancel();
     if (_ownsCubit) {
       _localeCubit.close();
     }
