@@ -6,8 +6,8 @@ import '../../../../core/result/result.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../../../../core/utils/date_time_utils.dart';
 import '../../../profile/domain/repositories/profile_repository.dart';
-import '../../../reminders/domain/repositories/reminder_repository.dart';
-import '../entities/task.dart';
+import '../../../reminders/domain/usecases/sync_task_reminder.dart';
+import '../entities/task_mutation_outcome.dart';
 import '../enums/task_status.dart';
 import '../repositories/task_repository.dart';
 
@@ -20,23 +20,24 @@ class DuplicateTaskParams extends Equatable {
   List<Object?> get props => [taskId];
 }
 
-class DuplicateTask implements UseCase<TaskEntity, DuplicateTaskParams> {
+class DuplicateTask
+    implements UseCase<TaskMutationOutcome, DuplicateTaskParams> {
   DuplicateTask(
     this._repository, {
-    ReminderRepository? reminderRepository,
+    SyncTaskReminder? syncTaskReminder,
     ProfileRepository? profileRepository,
     Uuid? uuid,
-  }) : _reminderRepository = reminderRepository,
+  }) : _syncTaskReminder = syncTaskReminder,
        _profileRepository = profileRepository,
        _uuid = uuid ?? const Uuid();
 
   final TaskRepository _repository;
-  final ReminderRepository? _reminderRepository;
+  final SyncTaskReminder? _syncTaskReminder;
   final ProfileRepository? _profileRepository;
   final Uuid _uuid;
 
   @override
-  Future<Result<TaskEntity>> call(DuplicateTaskParams params) async {
+  Future<Result<TaskMutationOutcome>> call(DuplicateTaskParams params) async {
     final existingResult = await _repository.getTaskById(params.taskId);
     if (existingResult.isFailure) {
       return ResultFailure(existingResult.failureOrNull!);
@@ -56,15 +57,25 @@ class DuplicateTask implements UseCase<TaskEntity, DuplicateTaskParams> {
     );
 
     final createResult = await _repository.createTask(duplicated);
-    if (createResult.isSuccess && _reminderRepository != null) {
+    if (createResult.isSuccess && _syncTaskReminder != null) {
       final created = createResult.valueOrNull!;
       final profileResult = await _profileRepository?.getProfile();
       final localeCode = profileResult?.valueOrNull?.languageCode ?? 'en';
-      await _reminderRepository.syncTaskReminder(
-        created,
-        localeCode: localeCode,
+      final reminderResult = await _syncTaskReminder(
+        SyncTaskReminderParams(task: created, localeCode: localeCode),
+      );
+      return reminderResult.fold(
+        onFailure: (failure) => Success(
+          TaskMutationOutcome(task: created, reminderFailure: failure),
+        ),
+        onSuccess: (outcome) => Success(
+          TaskMutationOutcome(task: created, reminderOutcome: outcome),
+        ),
       );
     }
-    return createResult;
+    return createResult.fold(
+      onFailure: ResultFailure.new,
+      onSuccess: (created) => Success(TaskMutationOutcome(task: created)),
+    );
   }
 }

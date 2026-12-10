@@ -6,8 +6,9 @@ import '../../../../../core/usecase/usecase.dart';
 import '../../../../projects/domain/entities/project.dart';
 import '../../../../projects/domain/usecases/get_all_projects.dart';
 import '../../../../reminders/domain/entities/reminder_schedule_result.dart';
-import '../../../../reminders/domain/repositories/reminder_repository.dart';
-import '../../../../reminders/domain/services/reminder_time_calculator.dart';
+import '../../../../reminders/domain/usecases/get_reminder_permission_status.dart';
+import '../../../../reminders/domain/usecases/has_prompted_for_reminder_permissions.dart';
+import '../../../../reminders/domain/usecases/request_reminder_permissions.dart';
 import '../../../domain/usecases/create_task.dart';
 import 'create_task_event.dart';
 import 'create_task_state.dart';
@@ -16,8 +17,13 @@ class CreateTaskBloc extends Bloc<CreateTaskEvent, CreateTaskState> {
   CreateTaskBloc({
     required this._createTask,
     required this._getAllProjects,
-    ReminderRepository? reminderRepository,
-  }) : _reminderRepository = reminderRepository,
+    required GetReminderPermissionStatus getReminderPermissionStatus,
+    required HasPromptedForReminderPermissions
+    hasPromptedForReminderPermissions,
+    required RequestReminderPermissions requestReminderPermissions,
+  }) : _getReminderPermissionStatus = getReminderPermissionStatus,
+       _hasPromptedForReminderPermissions = hasPromptedForReminderPermissions,
+       _requestReminderPermissions = requestReminderPermissions,
        super(const CreateTaskState()) {
     on<CreateTaskInitialized>(_onInitialized);
     on<CreateTaskSubmitted>(_onSubmitted);
@@ -25,7 +31,23 @@ class CreateTaskBloc extends Bloc<CreateTaskEvent, CreateTaskState> {
 
   final CreateTask _createTask;
   final GetAllProjects _getAllProjects;
-  final ReminderRepository? _reminderRepository;
+  final GetReminderPermissionStatus _getReminderPermissionStatus;
+  final HasPromptedForReminderPermissions _hasPromptedForReminderPermissions;
+  final RequestReminderPermissions _requestReminderPermissions;
+
+  Future<void> _requestPermissionIfNeeded(bool reminderEnabled) async {
+    if (!reminderEnabled) return;
+    final permissionResult = await _getReminderPermissionStatus(
+      const NoParams(),
+    );
+    final isGranted = permissionResult.valueOrNull?.isGranted ?? false;
+    final promptedResult = await _hasPromptedForReminderPermissions(
+      const NoParams(),
+    );
+    if (!isGranted && !(promptedResult.valueOrNull ?? false)) {
+      await _requestReminderPermissions(const NoParams());
+    }
+  }
 
   Future<void> _onInitialized(
     CreateTaskInitialized event,
@@ -61,17 +83,7 @@ class CreateTaskBloc extends Bloc<CreateTaskEvent, CreateTaskState> {
       ),
     );
 
-    if (event.reminderEnabled &&
-        event.title.trim().isNotEmpty &&
-        _reminderRepository != null) {
-      final permResult = await _reminderRepository.getPermissionStatus();
-      final isGranted = permResult.valueOrNull?.isGranted ?? false;
-      final promptedResult = await _reminderRepository.hasPromptedForPermission();
-      final alreadyPrompted = promptedResult.valueOrNull ?? false;
-      if (!isGranted && !alreadyPrompted) {
-        await _reminderRepository.requestPermissions();
-      }
-    }
+    await _requestPermissionIfNeeded(event.reminderEnabled);
 
     final result = await _createTask(
       CreateTaskParams(
@@ -105,37 +117,16 @@ class CreateTaskBloc extends Bloc<CreateTaskEvent, CreateTaskState> {
         }
       },
       onSuccess: (created) async {
-        ReminderScheduleStatus? scheduleStatus;
-        if (created.reminderEnabled && _reminderRepository != null) {
-          final calc = ReminderTimeCalculator.calculate(created);
-          if (!calc.isEligible) {
-            scheduleStatus = switch (calc.failureReason!) {
-              ReminderCalculationFailureReason.inPast =>
-                ReminderScheduleStatus.skippedPast,
-              ReminderCalculationFailureReason.invalidDueTime =>
-                ReminderScheduleStatus.skippedInvalidTime,
-              _ => ReminderScheduleStatus.disabled,
-            };
-          } else {
-            final perm = await _reminderRepository.getPermissionStatus();
-            final info = perm.valueOrNull;
-            if (info != null &&
-                !info.isGranted &&
-                info.state.name != 'unsupported') {
-              scheduleStatus = ReminderScheduleStatus.permissionDenied;
-            } else {
-              scheduleStatus = ReminderScheduleStatus.scheduled;
-            }
-          }
-        }
-
         emit(
           state.copyWith(
             status: CreateTaskStatus.success,
-            createdTask: created,
-            reminderScheduleStatus: scheduleStatus,
+            createdTask: created.task,
+            reminderScheduleStatus: created.reminderFailure != null
+                ? ReminderScheduleStatus.failed
+                : created.reminderOutcome?.status,
+            errorMessage: created.reminderFailure?.message,
             clearValidationError: true,
-            clearErrorMessage: true,
+            clearErrorMessage: created.reminderFailure == null,
           ),
         );
       },

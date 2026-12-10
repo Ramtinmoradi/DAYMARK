@@ -78,12 +78,19 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
     return BlocConsumer<TaskDetailBloc, TaskDetailState>(
       listener: (context, state) {
         if (state is TaskDetailDeletedSuccess) {
+          if (state.reminderFailureMessage != null) {
+            context.showDaymarkToast(
+              state.reminderFailureMessage!,
+              isError: true,
+            );
+          }
           _navigateBack(context);
         } else if (state is TaskDetailLoaded) {
           final l10n = context.l10n;
           if (state.isErrorStatus && state.statusMessage != null) {
             context.showDaymarkToast(state.statusMessage!, isError: true);
-          } else if (state.reminderScheduleStatus == ReminderScheduleStatus.permissionDenied) {
+          } else if (state.reminderScheduleStatus ==
+              ReminderScheduleStatus.permissionDenied) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(l10n.reminderPermissionDeniedBanner),
@@ -95,12 +102,15 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                 ),
               ),
             );
-          } else if (state.reminderScheduleStatus == ReminderScheduleStatus.skippedPast) {
+          } else if (state.reminderScheduleStatus ==
+              ReminderScheduleStatus.skippedPast) {
             context.showDaymarkToast(l10n.reminderSkippedPastBanner);
           } else if (state.statusCode != null) {
             final msg = switch (state.statusCode!) {
-              TaskDetailStatusCode.taskMarkedComplete => l10n.taskMarkedComplete,
-              TaskDetailStatusCode.taskRestoredActive => l10n.taskRestoredActive,
+              TaskDetailStatusCode.taskMarkedComplete =>
+                l10n.taskMarkedComplete,
+              TaskDetailStatusCode.taskRestoredActive =>
+                l10n.taskRestoredActive,
               TaskDetailStatusCode.taskUpdated => l10n.taskUpdated,
               TaskDetailStatusCode.taskDuplicated => l10n.taskDuplicated,
               TaskDetailStatusCode.subtaskAdded => l10n.subtaskAdded,
@@ -163,11 +173,15 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                       task: state.task,
                       projects: state.projects,
                       onSave: (updated) {
-                        context.read<TaskDetailBloc>().add(TaskDetailUpdated(updated));
+                        context.read<TaskDetailBloc>().add(
+                          TaskDetailUpdated(updated),
+                        );
                       },
                     );
                   case 'duplicate':
-                    context.read<TaskDetailBloc>().add(const TaskDetailDuplicated());
+                    context.read<TaskDetailBloc>().add(
+                      const TaskDetailDuplicated(),
+                    );
                   case 'delete':
                     _confirmDelete(context);
                 }
@@ -177,7 +191,11 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                   value: 'edit',
                   child: Row(
                     children: [
-                      const Icon(Icons.edit_outlined, size: 18, color: AppColors.primaryNavy),
+                      const Icon(
+                        Icons.edit_outlined,
+                        size: 18,
+                        color: AppColors.primaryNavy,
+                      ),
                       const SizedBox(width: AppSpacing.sm),
                       Text(l10n.editTask, style: AppTypography.labelMd),
                     ],
@@ -202,11 +220,17 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                   value: 'delete',
                   child: Row(
                     children: [
-                      const Icon(Icons.delete_outline, size: 18, color: AppColors.error),
+                      const Icon(
+                        Icons.delete_outline,
+                        size: 18,
+                        color: AppColors.error,
+                      ),
                       const SizedBox(width: AppSpacing.sm),
                       Text(
                         l10n.deleteTask,
-                        style: AppTypography.labelMd.copyWith(color: AppColors.error),
+                        style: AppTypography.labelMd.copyWith(
+                          color: AppColors.error,
+                        ),
                       ),
                     ],
                   ),
@@ -221,7 +245,11 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                   border: Border.all(color: AppColors.border),
                 ),
                 alignment: Alignment.center,
-                child: const Icon(Icons.more_horiz_rounded, size: 20, color: AppColors.primaryNavy),
+                child: const Icon(
+                  Icons.more_horiz_rounded,
+                  size: 20,
+                  color: AppColors.primaryNavy,
+                ),
               ),
             )
           else
@@ -236,7 +264,9 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
     final locale = context.localeCode;
 
     if (state is TaskDetailLoading || state is TaskDetailInitial) {
-      return const Center(child: CircularProgressIndicator(color: AppColors.primaryNavy));
+      return const Center(
+        child: CircularProgressIndicator(color: AppColors.primaryNavy),
+      );
     }
 
     if (state is TaskDetailNotFound) {
@@ -269,7 +299,9 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
     final isDone = task.isCompleted;
     final subtasks = task.subtasks;
     final subPct = (task.subtaskProgress * 100).round();
-    final projectLabel = task.projectId == null ? l10n.unassignedLabel : state.projectName;
+    final projectLabel = task.projectId == null
+        ? l10n.unassignedLabel
+        : state.projectName;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(
@@ -309,11 +341,17 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.folder_outlined, size: 14, color: AppColors.deepNavy),
+                          const Icon(
+                            Icons.folder_outlined,
+                            size: 14,
+                            color: AppColors.deepNavy,
+                          ),
                           const SizedBox(width: AppSpacing.xs),
                           Text(
                             projectLabel,
-                            style: AppTypography.labelMd.copyWith(color: AppColors.deepNavy),
+                            style: AppTypography.labelMd.copyWith(
+                              color: AppColors.deepNavy,
+                            ),
                           ),
                         ],
                       ),
@@ -322,7 +360,9 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         StatusBadge(
-                          type: isDone ? StatusBadgeType.completed : StatusBadgeType.inProgress,
+                          type: isDone
+                              ? StatusBadgeType.completed
+                              : StatusBadgeType.inProgress,
                           completedLabel: l10n.statusCompleted,
                         ),
                         const SizedBox(width: AppSpacing.xs),
@@ -342,14 +382,22 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                 Text(
                   task.title,
                   style: AppTypography.headlineLg.copyWith(
-                    color: isDone ? AppColors.onSurfaceVariant : AppColors.deepNavy,
-                    decoration: isDone ? TextDecoration.lineThrough : TextDecoration.none,
+                    color: isDone
+                        ? AppColors.onSurfaceVariant
+                        : AppColors.deepNavy,
+                    decoration: isDone
+                        ? TextDecoration.lineThrough
+                        : TextDecoration.none,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 Text(
-                  task.description.isEmpty ? l10n.noDescriptionProvided : task.description,
-                  style: AppTypography.bodyMd.copyWith(color: AppColors.onSurfaceVariant),
+                  task.description.isEmpty
+                      ? l10n.noDescriptionProvided
+                      : task.description,
+                  style: AppTypography.bodyMd.copyWith(
+                    color: AppColors.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
@@ -360,7 +408,9 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
             child: Text(
-              l10n.createdDate(DateTimeUtils.formatFullDate(task.createdAt, locale)),
+              l10n.createdDate(
+                DateTimeUtils.formatFullDate(task.createdAt, locale),
+              ),
               style: AppTypography.bodySm.copyWith(
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
@@ -386,7 +436,10 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                       subtasks.isEmpty
                           ? l10n.noSubtasks
                           : l10n.subtasksProgress(
-                              DateTimeUtils.formatInt(task.completedSubtaskCount, locale),
+                              DateTimeUtils.formatInt(
+                                task.completedSubtaskCount,
+                                locale,
+                              ),
                               DateTimeUtils.formatInt(subtasks.length, locale),
                               DateTimeUtils.formatInt(subPct, locale),
                             ),
@@ -405,11 +458,16 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                       subtask: s,
                       onToggle: (done) {
                         context.read<TaskDetailBloc>().add(
-                          TaskDetailSubtaskToggled(subtaskId: s.id, isDone: done),
+                          TaskDetailSubtaskToggled(
+                            subtaskId: s.id,
+                            isDone: done,
+                          ),
                         );
                       },
                       onDelete: () {
-                        context.read<TaskDetailBloc>().add(TaskDetailSubtaskDeleted(s.id));
+                        context.read<TaskDetailBloc>().add(
+                          TaskDetailSubtaskDeleted(s.id),
+                        );
                       },
                     ),
                   ),
@@ -461,13 +519,22 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl, vertical: AppSpacing.lg),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.xl,
+            vertical: AppSpacing.lg,
+          ),
           child: AppButton(
             label: isDone ? l10n.restoreCompletedTask : l10n.markTaskComplete,
-            variant: isDone ? AppButtonVariant.secondary : AppButtonVariant.primary,
-            leadingIcon: isDone ? Icons.restart_alt_rounded : Icons.check_circle_outline_rounded,
+            variant: isDone
+                ? AppButtonVariant.secondary
+                : AppButtonVariant.primary,
+            leadingIcon: isDone
+                ? Icons.restart_alt_rounded
+                : Icons.check_circle_outline_rounded,
             onPressed: () {
-              context.read<TaskDetailBloc>().add(const TaskDetailCompletionToggled());
+              context.read<TaskDetailBloc>().add(
+                const TaskDetailCompletionToggled(),
+              );
             },
           ),
         ),

@@ -1,4 +1,5 @@
 import 'package:bloc_test/bloc_test.dart';
+import 'package:daymark/core/error/failures.dart';
 import 'package:daymark/core/result/result.dart';
 import 'package:daymark/core/usecase/usecase.dart';
 import 'package:daymark/features/profile/domain/entities/user_profile.dart';
@@ -10,6 +11,11 @@ import 'package:daymark/features/projects/domain/usecases/get_all_projects.dart'
 import 'package:daymark/features/reminders/domain/entities/reminder_permission_status.dart';
 import 'package:daymark/features/reminders/domain/entities/reminder_schedule_result.dart';
 import 'package:daymark/features/reminders/domain/repositories/reminder_repository.dart';
+import 'package:daymark/features/reminders/domain/usecases/cancel_task_reminder.dart';
+import 'package:daymark/features/reminders/domain/usecases/get_reminder_permission_status.dart';
+import 'package:daymark/features/reminders/domain/usecases/has_prompted_for_reminder_permissions.dart';
+import 'package:daymark/features/reminders/domain/usecases/request_reminder_permissions.dart';
+import 'package:daymark/features/reminders/domain/usecases/sync_task_reminder.dart';
 import 'package:daymark/features/tasks/domain/entities/subtask.dart';
 import 'package:daymark/features/tasks/domain/entities/task.dart';
 import 'package:daymark/features/tasks/domain/enums/task_priority.dart';
@@ -100,9 +106,8 @@ void main() {
     when(() => taskRepo.updateTask(any())).thenAnswer(
       (inv) async => Success(inv.positionalArguments[0] as TaskEntity),
     );
-    when(() => taskRepo.deleteTask(any())).thenAnswer(
-      (_) async => const Success(null),
-    );
+    when(() => taskRepo.deleteTask(any()))
+        .thenAnswer((_) async => const Success(null));
     when(
       () => reminderRepo.syncTaskReminder(
         any(),
@@ -116,69 +121,132 @@ void main() {
         ),
       ),
     );
-    when(() => reminderRepo.cancelTaskReminder(any())).thenAnswer(
-      (_) async => const Success(null),
-    );
+    when(() => reminderRepo.cancelTaskReminder(any()))
+        .thenAnswer((_) async => const Success(null));
   });
 
   group('Task UseCases reminder coordination', () {
-    test('CreateTask persists task even when reminder permission is denied', () async {
-      final useCase = CreateTask(
-        taskRepo,
-        reminderRepository: reminderRepo,
-        profileRepository: profileRepo,
-      );
+    test(
+      'CreateTask persists task even when reminder permission is denied',
+      () async {
+        final useCase = CreateTask(
+          taskRepo,
+          syncTaskReminder: SyncTaskReminder(reminderRepo),
+          profileRepository: profileRepo,
+        );
 
-      final result = await useCase(
-        CreateTaskParams(
-          title: 'Write tests',
-          dueDate: futureDate,
-          dueTime: '14:00',
-          reminderEnabled: true,
-          reminderOffsetMinutes: 15,
-        ),
-      );
+        final result = await useCase(
+          CreateTaskParams(
+            title: 'Write tests',
+            dueDate: futureDate,
+            dueTime: '14:00',
+            reminderEnabled: true,
+            reminderOffsetMinutes: 15,
+          ),
+        );
 
-      expect(result.isSuccess, isTrue);
-      verify(() => taskRepo.createTask(any())).called(1);
-      verify(
-        () => reminderRepo.syncTaskReminder(any(), localeCode: 'en'),
-      ).called(1);
-    });
+        expect(result.isSuccess, isTrue);
+        verify(() => taskRepo.createTask(any())).called(1);
+        verify(() => reminderRepo.syncTaskReminder(any(), localeCode: 'en'))
+            .called(1);
+      },
+    );
 
-    test('CompleteTask cancels reminder and RestoreTask resyncs reminder', () async {
-      final activeTask = makeTask(status: TaskStatus.active);
-      final completedTask = makeTask(status: TaskStatus.completed);
+    test(
+      'CompleteTask cancels reminder and RestoreTask resyncs reminder',
+      () async {
+        final activeTask = makeTask(status: TaskStatus.active);
+        final completedTask = makeTask(status: TaskStatus.completed);
 
-      when(() => taskRepo.getTaskById('t_1')).thenAnswer(
-        (_) async => Success(activeTask),
-      );
-      final complete = CompleteTask(taskRepo, reminderRepository: reminderRepo);
-      final completeRes = await complete(const CompleteTaskParams(taskId: 't_1'));
-      expect(completeRes.isSuccess, isTrue);
-      verify(() => reminderRepo.cancelTaskReminder('t_1')).called(1);
+        when(() => taskRepo.getTaskById('t_1'))
+            .thenAnswer((_) async => Success(activeTask));
+        final complete = CompleteTask(
+          taskRepo,
+          cancelTaskReminder: CancelTaskReminder(reminderRepo),
+        );
+        final completeRes = await complete(
+          const CompleteTaskParams(taskId: 't_1'),
+        );
+        expect(completeRes.isSuccess, isTrue);
+        verify(() => reminderRepo.cancelTaskReminder('t_1')).called(1);
 
-      when(() => taskRepo.getTaskById('t_1')).thenAnswer(
-        (_) async => Success(completedTask),
-      );
-      final restore = RestoreTask(
-        taskRepo,
-        reminderRepository: reminderRepo,
-        profileRepository: profileRepo,
-      );
-      final restoreRes = await restore(const RestoreTaskParams(taskId: 't_1'));
-      expect(restoreRes.isSuccess, isTrue);
-      verify(
-        () => reminderRepo.syncTaskReminder(any(), localeCode: 'en'),
-      ).called(1);
-    });
+        when(() => taskRepo.getTaskById('t_1'))
+            .thenAnswer((_) async => Success(completedTask));
+        final restore = RestoreTask(
+          taskRepo,
+          syncTaskReminder: SyncTaskReminder(reminderRepo),
+          profileRepository: profileRepo,
+        );
+        final restoreRes = await restore(
+          const RestoreTaskParams(taskId: 't_1'),
+        );
+        expect(restoreRes.isSuccess, isTrue);
+        verify(() => reminderRepo.syncTaskReminder(any(), localeCode: 'en'))
+            .called(1);
+      },
+    );
 
     test('DeleteTask deletes record and cancels reminder', () async {
-      final delete = DeleteTask(taskRepo, reminderRepository: reminderRepo);
+      final delete = DeleteTask(
+        taskRepo,
+        cancelTaskReminder: CancelTaskReminder(reminderRepo),
+      );
       final res = await delete(const DeleteTaskParams(taskId: 't_1'));
       expect(res.isSuccess, isTrue);
       verify(() => taskRepo.deleteTask('t_1')).called(1);
       verify(() => reminderRepo.cancelTaskReminder('t_1')).called(1);
+    });
+
+    test(
+      'surfaces reminder failures without rejecting persisted task changes',
+      () async {
+        when(
+          () => reminderRepo.syncTaskReminder(
+            any(),
+            localeCode: any(named: 'localeCode'),
+          ),
+        ).thenAnswer(
+          (_) async => const ResultFailure(ReminderFailure('Schedule failed')),
+        );
+        final useCase = CreateTask(
+          taskRepo,
+          syncTaskReminder: SyncTaskReminder(reminderRepo),
+          profileRepository: profileRepo,
+        );
+
+        final result = await useCase(
+          CreateTaskParams(
+            title: 'Write tests',
+            dueDate: futureDate,
+            dueTime: '14:00',
+            reminderEnabled: true,
+            reminderOffsetMinutes: 15,
+          ),
+        );
+
+        expect(result.isSuccess, isTrue);
+        expect(result.valueOrNull?.task, isNotNull);
+        expect(result.valueOrNull?.reminderFailure?.message, 'Schedule failed');
+      },
+    );
+
+    test('surfaces cancellation failure after deleting a task', () async {
+      when(() => reminderRepo.cancelTaskReminder(any())).thenAnswer(
+        (_) async =>
+            const ResultFailure(ReminderFailure('Cancellation failed')),
+      );
+      final delete = DeleteTask(
+        taskRepo,
+        cancelTaskReminder: CancelTaskReminder(reminderRepo),
+      );
+
+      final result = await delete(const DeleteTaskParams(taskId: 't_1'));
+
+      expect(result.isSuccess, isTrue);
+      expect(
+        result.valueOrNull?.reminderFailure?.message,
+        'Cancellation failed',
+      );
     });
   });
 
@@ -194,9 +262,8 @@ void main() {
             ),
           ),
         );
-        when(() => reminderRepo.hasPromptedForPermission()).thenAnswer(
-          (_) async => const Success(false),
-        );
+        when(() => reminderRepo.hasPromptedForPermission())
+            .thenAnswer((_) async => const Success(false));
         when(() => reminderRepo.requestPermissions()).thenAnswer(
           (_) async => const Success(
             ReminderPermissionInfo(
@@ -208,11 +275,17 @@ void main() {
         return CreateTaskBloc(
           createTask: CreateTask(
             taskRepo,
-            reminderRepository: reminderRepo,
+            syncTaskReminder: SyncTaskReminder(reminderRepo),
             profileRepository: profileRepo,
           ),
           getAllProjects: getAllProjects,
-          reminderRepository: reminderRepo,
+          getReminderPermissionStatus: GetReminderPermissionStatus(
+            reminderRepo,
+          ),
+          hasPromptedForReminderPermissions: HasPromptedForReminderPermissions(
+            reminderRepo,
+          ),
+          requestReminderPermissions: RequestReminderPermissions(reminderRepo),
         );
       },
       act: (bloc) => bloc.add(
@@ -243,9 +316,8 @@ void main() {
       'emits typed TaskDetailStatusCode.subtaskAdded without hardcoded English string',
       build: () {
         final task = makeTask();
-        when(() => taskRepo.getTaskById('t_1')).thenAnswer(
-          (_) async => Success(task),
-        );
+        when(() => taskRepo.getTaskById('t_1'))
+            .thenAnswer((_) async => Success(task));
         when(() => getAllProjects(any())).thenAnswer(
           (_) async => Success(
             ProjectsOverviewData(
@@ -272,16 +344,40 @@ void main() {
         );
         return TaskDetailBloc(
           getTaskById: GetTaskById(taskRepo),
-          updateTask: UpdateTask(taskRepo, reminderRepository: reminderRepo, profileRepository: profileRepo),
-          deleteTask: DeleteTask(taskRepo, reminderRepository: reminderRepo),
-          completeTask: CompleteTask(taskRepo, reminderRepository: reminderRepo),
-          restoreTask: RestoreTask(taskRepo, reminderRepository: reminderRepo, profileRepository: profileRepo),
-          duplicateTask: DuplicateTask(taskRepo, reminderRepository: reminderRepo, profileRepository: profileRepo),
+          updateTask: UpdateTask(
+            taskRepo,
+            syncTaskReminder: SyncTaskReminder(reminderRepo),
+            profileRepository: profileRepo,
+          ),
+          deleteTask: DeleteTask(
+            taskRepo,
+            cancelTaskReminder: CancelTaskReminder(reminderRepo),
+          ),
+          completeTask: CompleteTask(
+            taskRepo,
+            cancelTaskReminder: CancelTaskReminder(reminderRepo),
+          ),
+          restoreTask: RestoreTask(
+            taskRepo,
+            syncTaskReminder: SyncTaskReminder(reminderRepo),
+            profileRepository: profileRepo,
+          ),
+          duplicateTask: DuplicateTask(
+            taskRepo,
+            syncTaskReminder: SyncTaskReminder(reminderRepo),
+            profileRepository: profileRepo,
+          ),
           addSubtask: AddSubtask(taskRepo),
           updateSubtask: UpdateSubtask(taskRepo),
           deleteSubtask: DeleteSubtask(taskRepo),
           getAllProjects: getAllProjects,
-          reminderRepository: reminderRepo,
+          getReminderPermissionStatus: GetReminderPermissionStatus(
+            reminderRepo,
+          ),
+          hasPromptedForReminderPermissions: HasPromptedForReminderPermissions(
+            reminderRepo,
+          ),
+          requestReminderPermissions: RequestReminderPermissions(reminderRepo),
         );
       },
       act: (bloc) async {

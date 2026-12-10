@@ -101,7 +101,12 @@ final class TaskDetailLoaded extends TaskDetailState {
 }
 
 final class TaskDetailDeletedSuccess extends TaskDetailState {
-  const TaskDetailDeletedSuccess();
+  const TaskDetailDeletedSuccess({this.reminderFailureMessage});
+
+  final String? reminderFailureMessage;
+
+  @override
+  List<Object?> get props => [reminderFailureMessage];
 }
 
 final class TaskDetailError extends TaskDetailState {

@@ -5,8 +5,8 @@ import '../../../../core/result/result.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../../../../core/utils/date_time_utils.dart';
 import '../../../profile/domain/repositories/profile_repository.dart';
-import '../../../reminders/domain/repositories/reminder_repository.dart';
-import '../entities/task.dart';
+import '../../../reminders/domain/usecases/sync_task_reminder.dart';
+import '../entities/task_mutation_outcome.dart';
 import '../enums/task_status.dart';
 import '../repositories/task_repository.dart';
 
@@ -19,20 +19,20 @@ class RestoreTaskParams extends Equatable {
   List<Object?> get props => [taskId];
 }
 
-class RestoreTask implements UseCase<TaskEntity, RestoreTaskParams> {
+class RestoreTask implements UseCase<TaskMutationOutcome, RestoreTaskParams> {
   const RestoreTask(
     this._repository, {
-    ReminderRepository? reminderRepository,
+    SyncTaskReminder? syncTaskReminder,
     ProfileRepository? profileRepository,
-  }) : _reminderRepository = reminderRepository,
+  }) : _syncTaskReminder = syncTaskReminder,
        _profileRepository = profileRepository;
 
   final TaskRepository _repository;
-  final ReminderRepository? _reminderRepository;
+  final SyncTaskReminder? _syncTaskReminder;
   final ProfileRepository? _profileRepository;
 
   @override
-  Future<Result<TaskEntity>> call(RestoreTaskParams params) async {
+  Future<Result<TaskMutationOutcome>> call(RestoreTaskParams params) async {
     final existingResult = await _repository.getTaskById(params.taskId);
     if (existingResult.isFailure) {
       return ResultFailure(existingResult.failureOrNull!);
@@ -44,15 +44,25 @@ class RestoreTask implements UseCase<TaskEntity, RestoreTaskParams> {
       updatedAt: DateTimeUtils.today(),
     );
     final updateResult = await _repository.updateTask(updated);
-    if (updateResult.isSuccess && _reminderRepository != null) {
+    if (updateResult.isSuccess && _syncTaskReminder != null) {
       final restored = updateResult.valueOrNull!;
       final profileResult = await _profileRepository?.getProfile();
       final localeCode = profileResult?.valueOrNull?.languageCode ?? 'en';
-      await _reminderRepository.syncTaskReminder(
-        restored,
-        localeCode: localeCode,
+      final reminderResult = await _syncTaskReminder(
+        SyncTaskReminderParams(task: restored, localeCode: localeCode),
+      );
+      return reminderResult.fold(
+        onFailure: (failure) => Success(
+          TaskMutationOutcome(task: restored, reminderFailure: failure),
+        ),
+        onSuccess: (outcome) => Success(
+          TaskMutationOutcome(task: restored, reminderOutcome: outcome),
+        ),
       );
     }
-    return updateResult;
+    return updateResult.fold(
+      onFailure: ResultFailure.new,
+      onSuccess: (restored) => Success(TaskMutationOutcome(task: restored)),
+    );
   }
 }

@@ -6,9 +6,11 @@ import '../../../../../core/usecase/usecase.dart';
 import '../../../../projects/domain/entities/project.dart';
 import '../../../../projects/domain/usecases/get_all_projects.dart';
 import '../../../../reminders/domain/entities/reminder_schedule_result.dart';
-import '../../../../reminders/domain/repositories/reminder_repository.dart';
-import '../../../../reminders/domain/services/reminder_time_calculator.dart';
+import '../../../../reminders/domain/usecases/get_reminder_permission_status.dart';
+import '../../../../reminders/domain/usecases/has_prompted_for_reminder_permissions.dart';
+import '../../../../reminders/domain/usecases/request_reminder_permissions.dart';
 import '../../../domain/entities/task.dart';
+import '../../../domain/entities/task_mutation_outcome.dart';
 import '../../../domain/usecases/add_subtask.dart';
 import '../../../domain/usecases/complete_task.dart';
 import '../../../domain/usecases/delete_subtask.dart';
@@ -33,8 +35,13 @@ class TaskDetailBloc extends Bloc<TaskDetailEvent, TaskDetailState> {
     required this._updateSubtask,
     required this._deleteSubtask,
     required this._getAllProjects,
-    ReminderRepository? reminderRepository,
-  }) : _reminderRepository = reminderRepository,
+    required GetReminderPermissionStatus getReminderPermissionStatus,
+    required HasPromptedForReminderPermissions
+    hasPromptedForReminderPermissions,
+    required RequestReminderPermissions requestReminderPermissions,
+  }) : _getReminderPermissionStatus = getReminderPermissionStatus,
+       _hasPromptedForReminderPermissions = hasPromptedForReminderPermissions,
+       _requestReminderPermissions = requestReminderPermissions,
        super(const TaskDetailInitial()) {
     on<TaskDetailLoadedEvent>(_onLoaded);
     on<TaskDetailCompletionToggled>(_onCompletionToggled);
@@ -56,42 +63,31 @@ class TaskDetailBloc extends Bloc<TaskDetailEvent, TaskDetailState> {
   final UpdateSubtask _updateSubtask;
   final DeleteSubtask _deleteSubtask;
   final GetAllProjects _getAllProjects;
-  final ReminderRepository? _reminderRepository;
-
-  Future<ReminderScheduleStatus?> _evaluateReminderStatus(
-    TaskEntity task,
-  ) async {
-    if (!task.reminderEnabled || task.isCompleted || _reminderRepository == null) {
-      return null;
-    }
-    final calc = ReminderTimeCalculator.calculate(task);
-    if (!calc.isEligible) {
-      return switch (calc.failureReason!) {
-        ReminderCalculationFailureReason.inPast =>
-          ReminderScheduleStatus.skippedPast,
-        ReminderCalculationFailureReason.invalidDueTime =>
-          ReminderScheduleStatus.skippedInvalidTime,
-        _ => ReminderScheduleStatus.disabled,
-      };
-    }
-    final perm = await _reminderRepository.getPermissionStatus();
-    final info = perm.valueOrNull;
-    if (info != null && !info.isGranted && info.state.name != 'unsupported') {
-      return ReminderScheduleStatus.permissionDenied;
-    }
-    return ReminderScheduleStatus.scheduled;
-  }
+  final GetReminderPermissionStatus _getReminderPermissionStatus;
+  final HasPromptedForReminderPermissions _hasPromptedForReminderPermissions;
+  final RequestReminderPermissions _requestReminderPermissions;
 
   Future<void> _requestPermissionIfNeeded(TaskEntity task) async {
-    if (!task.reminderEnabled || task.isCompleted || _reminderRepository == null) {
+    if (!task.reminderEnabled || task.isCompleted) {
       return;
     }
-    final perm = await _reminderRepository.getPermissionStatus();
-    final isGranted = perm.valueOrNull?.isGranted ?? false;
-    final prompted = await _reminderRepository.hasPromptedForPermission();
-    if (!isGranted && !(prompted.valueOrNull ?? false)) {
-      await _reminderRepository.requestPermissions();
+    final permissionResult = await _getReminderPermissionStatus(
+      const NoParams(),
+    );
+    final isGranted = permissionResult.valueOrNull?.isGranted ?? false;
+    final promptedResult = await _hasPromptedForReminderPermissions(
+      const NoParams(),
+    );
+    if (!isGranted && !(promptedResult.valueOrNull ?? false)) {
+      await _requestReminderPermissions(const NoParams());
     }
+  }
+
+  ReminderScheduleStatus? _reminderStatus(TaskMutationOutcome outcome) {
+    if (outcome.reminderFailure != null) {
+      return ReminderScheduleStatus.failed;
+    }
+    return outcome.reminderOutcome?.status;
   }
 
   Future<void> _onLoaded(
@@ -147,17 +143,17 @@ class TaskDetailBloc extends Bloc<TaskDetailEvent, TaskDetailState> {
         ),
       ),
       onSuccess: (updated) async {
-        final remStatus = await _evaluateReminderStatus(updated);
         emit(
           current.copyWith(
-            task: updated,
-            clearStatusMessage: true,
-            statusCode: updated.isCompleted
+            task: updated.requiredTask,
+            statusMessage: updated.reminderFailure?.message,
+            clearStatusMessage: updated.reminderFailure == null,
+            statusCode: updated.requiredTask.isCompleted
                 ? TaskDetailStatusCode.taskMarkedComplete
                 : TaskDetailStatusCode.taskRestoredActive,
-            isErrorStatus: false,
-            reminderScheduleStatus: remStatus,
-            clearReminderScheduleStatus: remStatus == null,
+            isErrorStatus: updated.hasReminderFailure,
+            reminderScheduleStatus: _reminderStatus(updated),
+            clearReminderScheduleStatus: _reminderStatus(updated) == null,
           ),
         );
       },
@@ -183,15 +179,15 @@ class TaskDetailBloc extends Bloc<TaskDetailEvent, TaskDetailState> {
         ),
       ),
       onSuccess: (updated) async {
-        final remStatus = await _evaluateReminderStatus(updated);
         emit(
           current.copyWith(
-            task: updated,
-            clearStatusMessage: true,
+            task: updated.requiredTask,
+            statusMessage: updated.reminderFailure?.message,
+            clearStatusMessage: updated.reminderFailure == null,
             statusCode: TaskDetailStatusCode.taskUpdated,
-            isErrorStatus: false,
-            reminderScheduleStatus: remStatus,
-            clearReminderScheduleStatus: remStatus == null,
+            isErrorStatus: updated.hasReminderFailure,
+            reminderScheduleStatus: _reminderStatus(updated),
+            clearReminderScheduleStatus: _reminderStatus(updated) == null,
           ),
         );
       },
@@ -217,12 +213,14 @@ class TaskDetailBloc extends Bloc<TaskDetailEvent, TaskDetailState> {
           clearReminderScheduleStatus: true,
         ),
       ),
-      onSuccess: (_) => emit(
+      onSuccess: (outcome) => emit(
         current.copyWith(
-          clearStatusMessage: true,
+          statusMessage: outcome.reminderFailure?.message,
+          clearStatusMessage: outcome.reminderFailure == null,
           statusCode: TaskDetailStatusCode.taskDuplicated,
-          isErrorStatus: false,
-          clearReminderScheduleStatus: true,
+          isErrorStatus: outcome.hasReminderFailure,
+          reminderScheduleStatus: _reminderStatus(outcome),
+          clearReminderScheduleStatus: _reminderStatus(outcome) == null,
         ),
       ),
     );
@@ -244,7 +242,11 @@ class TaskDetailBloc extends Bloc<TaskDetailEvent, TaskDetailState> {
           isErrorStatus: true,
         ),
       ),
-      onSuccess: (_) => emit(const TaskDetailDeletedSuccess()),
+      onSuccess: (outcome) => emit(
+        TaskDetailDeletedSuccess(
+          reminderFailureMessage: outcome.reminderFailure?.message,
+        ),
+      ),
     );
   }
 
