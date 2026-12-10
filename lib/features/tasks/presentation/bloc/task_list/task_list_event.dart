@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../domain/entities/task.dart';
 import '../../../domain/enums/task_filter.dart';
 import '../../../domain/enums/task_priority.dart';
 
@@ -12,6 +13,24 @@ sealed class TaskListEvent extends Equatable {
 
 final class TaskListLoadedEvent extends TaskListEvent {
   const TaskListLoadedEvent();
+}
+
+final class TaskListTasksChanged extends TaskListEvent {
+  const TaskListTasksChanged(this.tasks);
+
+  final List<TaskEntity> tasks;
+
+  @override
+  List<Object?> get props => [tasks];
+}
+
+final class TaskListRefreshFailed extends TaskListEvent {
+  const TaskListRefreshFailed(this.message);
+
+  final String message;
+
+  @override
+  List<Object?> get props => [message];
 }
 
 final class TaskListFilterChanged extends TaskListEvent {
