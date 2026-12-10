@@ -36,7 +36,9 @@ class ProjectCard extends StatelessWidget {
     };
 
     final dueLabel = item.project.dueDate != null
-        ? l10n.dueDateShort(DateTimeUtils.formatShortDate(item.project.dueDate!, locale))
+        ? l10n.dueDateShort(
+            DateTimeUtils.formatShortDate(item.project.dueDate!, locale),
+          )
         : l10n.dueTbd;
 
     return Material(
@@ -63,7 +65,9 @@ class ProjectCard extends StatelessWidget {
                       children: [
                         Text(
                           categoryLabel,
-                          style: AppTypography.labelMd.copyWith(color: AppColors.onSurfaceVariant),
+                          style: AppTypography.labelMd.copyWith(
+                            color: AppColors.onSurfaceVariant,
+                          ),
                         ),
                         const SizedBox(height: AppSpacing.xs),
                         Text(item.project.name, style: AppTypography.titleLg),
@@ -76,7 +80,10 @@ class ProjectCard extends StatelessWidget {
                       horizontal: AppSpacing.md,
                       vertical: AppSpacing.xs,
                     ),
-                    decoration: BoxDecoration(color: badgeBg, borderRadius: AppRadius.fullAll),
+                    decoration: BoxDecoration(
+                      color: badgeBg,
+                      borderRadius: AppRadius.fullAll,
+                    ),
                     child: Text(
                       locale == 'fa' ? '$pctStr٪' : '$pctStr%',
                       style: AppTypography.monoSm.copyWith(color: badgeFg),
@@ -85,7 +92,10 @@ class ProjectCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: AppSpacing.md),
-              ProjectProgress(progress: item.progressRatio, isLowProgress: item.isLowProgress),
+              ProjectProgress(
+                progress: item.progressRatio,
+                isLowProgress: item.isLowProgress,
+              ),
               const SizedBox(height: AppSpacing.md),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,

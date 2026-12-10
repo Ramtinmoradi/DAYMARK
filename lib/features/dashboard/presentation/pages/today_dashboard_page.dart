@@ -33,14 +33,18 @@ class _TodayDashboardPageState extends State<TodayDashboardPage> {
   bool _showNotifications = false;
 
   Future<void> _openCreateTask(BuildContext context) async {
-    await context.push(RoutePaths.createTaskLocation(returnTo: RoutePaths.today));
+    await context.push(
+      RoutePaths.createTaskLocation(returnTo: RoutePaths.today),
+    );
     if (context.mounted) {
       context.read<DashboardBloc>().add(const DashboardLoadedEvent());
     }
   }
 
   Future<void> _openTaskDetails(BuildContext context, String taskId) async {
-    await context.push(RoutePaths.taskDetailsLocation(taskId, returnTo: RoutePaths.today));
+    await context.push(
+      RoutePaths.taskDetailsLocation(taskId, returnTo: RoutePaths.today),
+    );
     if (context.mounted) {
       context.read<DashboardBloc>().add(const DashboardLoadedEvent());
     }
@@ -110,9 +114,12 @@ class _TodayDashboardPageState extends State<TodayDashboardPage> {
                                   onTap: () => _openProfile(context),
                                   borderRadius: AppRadius.defaultAll,
                                   child: Padding(
-                                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: AppSpacing.xs,
+                                    ),
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
                                         Text(
                                           DateTimeUtils.formatHeaderDate(
@@ -121,7 +128,9 @@ class _TodayDashboardPageState extends State<TodayDashboardPage> {
                                           ).toUpperCase(),
                                           style: AppTypography.labelMd.copyWith(
                                             color: AppColors.onSurfaceVariant,
-                                            letterSpacing: locale == 'fa' ? 0 : 0.8,
+                                            letterSpacing: locale == 'fa'
+                                                ? 0
+                                                : 0.8,
                                           ),
                                         ),
                                         const SizedBox(height: AppSpacing.xs),
@@ -163,15 +172,20 @@ class _TodayDashboardPageState extends State<TodayDashboardPage> {
                     ),
                     if (state is DashboardError)
                       SliverPadding(
-                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.xl,
+                        ),
                         sliver: SliverToBoxAdapter(
                           child: StorageErrorBanner(message: state.message),
                         ),
                       )
-                    else if (state is DashboardLoading || state is DashboardInitial)
+                    else if (state is DashboardLoading ||
+                        state is DashboardInitial)
                       const SliverFillRemaining(
                         child: Center(
-                          child: CircularProgressIndicator(color: AppColors.primaryNavy),
+                          child: CircularProgressIndicator(
+                            color: AppColors.primaryNavy,
+                          ),
                         ),
                       )
                     else if (state is DashboardLoaded)
@@ -189,7 +203,8 @@ class _TodayDashboardPageState extends State<TodayDashboardPage> {
                               totalCount: state.summary.totalCount,
                               progressPercent: state.summary.progressPercent,
                               remainingCount: state.summary.remainingCount,
-                              nextTaskTime: state.summary.nextActiveTask?.dueTime,
+                              nextTaskTime:
+                                  state.summary.nextActiveTask?.dueTime,
                             ),
                             if (state.summary.isAllTodayComplete) ...[
                               const SizedBox(height: AppSpacing.xxl),
@@ -199,7 +214,10 @@ class _TodayDashboardPageState extends State<TodayDashboardPage> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(l10n.todaysTasks, style: AppTypography.titleLg),
+                                Text(
+                                  l10n.todaysTasks,
+                                  style: AppTypography.titleLg,
+                                ),
                                 GestureDetector(
                                   onTap: () => context.go(RoutePaths.tasks),
                                   child: Text(
@@ -223,20 +241,27 @@ class _TodayDashboardPageState extends State<TodayDashboardPage> {
                             else
                               ...state.summary.todayTasks.map((task) {
                                 final projectName = task.projectId != null
-                                    ? (state.summary.projectNamesById[task.projectId!] ??
+                                    ? (state.summary.projectNamesById[task
+                                              .projectId!] ??
                                           l10n.unassignedLabel)
                                     : l10n.unassignedLabel;
                                 return Padding(
-                                  padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                                  padding: const EdgeInsets.only(
+                                    bottom: AppSpacing.md,
+                                  ),
                                   child: TaskCard(
                                     task: task,
                                     projectName: projectName,
                                     onToggle: (isDone) {
                                       context.read<DashboardBloc>().add(
-                                        DashboardTaskToggled(taskId: task.id, isCompleted: isDone),
+                                        DashboardTaskToggled(
+                                          taskId: task.id,
+                                          isCompleted: isDone,
+                                        ),
                                       );
                                     },
-                                    onTap: () => _openTaskDetails(context, task.id),
+                                    onTap: () =>
+                                        _openTaskDetails(context, task.id),
                                   ),
                                 );
                               }),
@@ -244,7 +269,10 @@ class _TodayDashboardPageState extends State<TodayDashboardPage> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(l10n.upcomingDeadlines, style: AppTypography.titleLg),
+                                Text(
+                                  l10n.upcomingDeadlines,
+                                  style: AppTypography.titleLg,
+                                ),
                                 Text(
                                   l10n.next7Days,
                                   style: AppTypography.labelMd.copyWith(
@@ -272,15 +300,19 @@ class _TodayDashboardPageState extends State<TodayDashboardPage> {
                             else
                               ...state.summary.upcomingDeadlines.map((task) {
                                 final projectName = task.projectId != null
-                                    ? (state.summary.projectNamesById[task.projectId!] ??
+                                    ? (state.summary.projectNamesById[task
+                                              .projectId!] ??
                                           l10n.unassignedLabel)
                                     : l10n.unassignedLabel;
                                 return Padding(
-                                  padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                                  padding: const EdgeInsets.only(
+                                    bottom: AppSpacing.md,
+                                  ),
                                   child: UpcomingDeadlineTile(
                                     task: task,
                                     projectName: projectName,
-                                    onTap: () => _openTaskDetails(context, task.id),
+                                    onTap: () =>
+                                        _openTaskDetails(context, task.id),
                                   ),
                                 );
                               }),
@@ -341,7 +373,11 @@ class _TodayDashboardPageState extends State<TodayDashboardPage> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.task_alt_rounded, size: 22, color: AppColors.success),
+          const Icon(
+            Icons.task_alt_rounded,
+            size: 22,
+            color: AppColors.success,
+          ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
@@ -349,12 +385,16 @@ class _TodayDashboardPageState extends State<TodayDashboardPage> {
               children: [
                 Text(
                   l10n.allTodayCompleteTitle,
-                  style: AppTypography.titleMd.copyWith(color: AppColors.success),
+                  style: AppTypography.titleMd.copyWith(
+                    color: AppColors.success,
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   l10n.allTodayCompleteSubtitle,
-                  style: AppTypography.bodySm.copyWith(color: AppColors.mainText),
+                  style: AppTypography.bodySm.copyWith(
+                    color: AppColors.mainText,
+                  ),
                 ),
               ],
             ),

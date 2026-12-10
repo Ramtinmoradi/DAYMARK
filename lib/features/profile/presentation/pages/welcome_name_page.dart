@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/router/route_names.dart';
+import '../../../../core/constants/app_assets.dart';
 import '../../../../core/design_system/theme/app_colors.dart';
 import '../../../../core/design_system/theme/app_typography.dart';
 import '../../../../core/design_system/tokens/app_radius.dart';
@@ -59,11 +60,14 @@ class _WelcomeNamePageState extends State<WelcomeNamePage> {
           },
           builder: (context, state) {
             final isSaving = state is ProfileLoaded && state.isSaving;
-            final validationError = state is ProfileLoaded && state.validationError != null
+            final validationError =
+                state is ProfileLoaded && state.validationError != null
                 ? l10n.validationNameRequired
                 : null;
             final statusError =
-                state is ProfileLoaded && state.isErrorStatus && state.statusMessage != null
+                state is ProfileLoaded &&
+                    state.isErrorStatus &&
+                    state.statusMessage != null
                 ? state.statusMessage
                 : null;
 
@@ -75,7 +79,7 @@ class _WelcomeNamePageState extends State<WelcomeNamePage> {
                   child: Container(
                     padding: const EdgeInsets.all(AppSpacing.xxl),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: AppColors.brandWhite,
                       borderRadius: AppRadius.lgAll,
                       border: Border.all(color: AppColors.border),
                     ),
@@ -83,26 +87,25 @@ class _WelcomeNamePageState extends State<WelcomeNamePage> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          width: 48,
-                          height: 48,
-                          decoration: const BoxDecoration(
-                            color: AppColors.mutedBlue,
-                            shape: BoxShape.circle,
-                          ),
-                          alignment: Alignment.center,
-                          child: const Icon(
-                            Icons.person_outline_rounded,
-                            size: 24,
-                            color: AppColors.deepNavy,
+                        Center(
+                          child: Image.asset(
+                            AppAssets.primaryLogo,
+                            width: 184,
+                            height: 184,
+                            fit: BoxFit.contain,
                           ),
                         ),
                         const SizedBox(height: AppSpacing.lg),
-                        Text(l10n.welcomeTitle, style: AppTypography.headlineLg),
+                        Text(
+                          l10n.welcomeTitle,
+                          style: AppTypography.headlineLg,
+                        ),
                         const SizedBox(height: AppSpacing.xs),
                         Text(
                           l10n.welcomeSubtitle,
-                          style: AppTypography.bodyMd.copyWith(color: AppColors.onSurfaceVariant),
+                          style: AppTypography.bodyMd.copyWith(
+                            color: AppColors.onSurfaceVariant,
+                          ),
                         ),
                         if (statusError != null) ...[
                           const SizedBox(height: AppSpacing.lg),

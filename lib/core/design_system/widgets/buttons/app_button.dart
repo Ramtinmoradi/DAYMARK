@@ -38,13 +38,16 @@ class AppButton extends StatefulWidget {
 class _AppButtonState extends State<AppButton> {
   bool _isPressed = false;
 
-  bool get _enabled => !widget.isDisabled && !widget.isLoading && widget.onPressed != null;
+  bool get _enabled =>
+      !widget.isDisabled && !widget.isLoading && widget.onPressed != null;
 
   @override
   Widget build(BuildContext context) {
     final backgroundColor = switch (widget.variant) {
-      AppButtonVariant.primary => _isPressed ? AppColors.deepNavy : AppColors.primaryNavy,
-      AppButtonVariant.secondary => _isPressed ? AppColors.border : AppColors.mutedBlue,
+      AppButtonVariant.primary =>
+        _isPressed ? AppColors.deepNavy : AppColors.primaryNavy,
+      AppButtonVariant.secondary =>
+        _isPressed ? AppColors.border : AppColors.mutedBlue,
       AppButtonVariant.destructive => AppColors.error,
       AppButtonVariant.text => Colors.transparent,
     };
@@ -56,9 +59,9 @@ class _AppButtonState extends State<AppButton> {
       AppButtonVariant.text => AppColors.primaryNavy,
     };
 
-    final textStyle = (widget.compact ? AppTypography.labelMd : AppTypography.labelLg).copyWith(
-      color: foregroundColor,
-    );
+    final textStyle =
+        (widget.compact ? AppTypography.labelMd : AppTypography.labelLg)
+            .copyWith(color: foregroundColor);
 
     final minHeight = widget.compact
         ? AppDimensions.compactButtonHeight
@@ -76,7 +79,10 @@ class _AppButtonState extends State<AppButton> {
           horizontal: widget.compact ? AppSpacing.md : AppSpacing.xl,
           vertical: widget.compact ? AppSpacing.sm : AppSpacing.md,
         ),
-        decoration: BoxDecoration(color: backgroundColor, borderRadius: AppRadius.defaultAll),
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          borderRadius: AppRadius.defaultAll,
+        ),
         child: Row(
           mainAxisSize: widget.fullWidth ? MainAxisSize.max : MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
@@ -85,7 +91,10 @@ class _AppButtonState extends State<AppButton> {
               SizedBox(
                 width: 16,
                 height: 16,
-                child: CircularProgressIndicator(strokeWidth: 2, color: foregroundColor),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: foregroundColor,
+                ),
               ),
               const SizedBox(width: AppSpacing.sm),
             ] else if (widget.leadingIcon != null) ...[

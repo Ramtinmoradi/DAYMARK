@@ -11,7 +11,8 @@ extension DaymarkContextExtensions on BuildContext {
       Theme.of(this).extension<DaymarkColors>() ?? DaymarkColors.light;
 
   DaymarkTypography get daymarkTypography =>
-      Theme.of(this).extension<DaymarkTypography>() ?? DaymarkTypography.standard;
+      Theme.of(this).extension<DaymarkTypography>() ??
+      DaymarkTypography.standard;
 
   AppLocalizations get l10n => AppLocalizations.of(this)!;
 

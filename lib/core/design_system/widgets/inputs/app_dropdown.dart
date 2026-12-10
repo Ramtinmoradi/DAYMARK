@@ -28,7 +28,10 @@ class AppDropdown<T> extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (label != null) ...[
-          Text(label!, style: AppTypography.labelMd.copyWith(color: AppColors.deepNavy)),
+          Text(
+            label!,
+            style: AppTypography.labelMd.copyWith(color: AppColors.deepNavy),
+          ),
           const SizedBox(height: AppSpacing.xs),
         ],
         DropdownButtonFormField<T>(
@@ -60,7 +63,10 @@ class AppDropdown<T> extends StatelessWidget {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: AppRadius.defaultAll,
-              borderSide: const BorderSide(color: AppColors.primaryNavy, width: 1.5),
+              borderSide: const BorderSide(
+                color: AppColors.primaryNavy,
+                width: 1.5,
+              ),
             ),
           ),
         ),

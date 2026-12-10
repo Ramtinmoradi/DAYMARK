@@ -52,9 +52,8 @@ void main() {
     dashboardRepo = _MockDashboardRepository();
     profileRepo = _MockProfileRepository();
 
-    when(() => projectRepo.getAllProjects()).thenAnswer(
-      (_) async => const Success([]),
-    );
+    when(() => projectRepo.getAllProjects())
+        .thenAnswer((_) async => const Success([]));
     when(() => profileRepo.getProfile()).thenAnswer(
       (_) async => const Success(
         UserProfile(
@@ -76,19 +75,19 @@ void main() {
   test('marks notificationsRead=false when urgent tasks exist and signature differs', () async {
     final task = makeTask('t_1', 'Review PR', refDate, '14:00');
     when(() => taskRepo.getAllTasks()).thenAnswer((_) async => Success([task]));
-    when(() => dashboardRepo.getAcknowledgedUpcomingSignature()).thenAnswer(
-      (_) async => const Success(null),
-    );
+    when(() => dashboardRepo.getAcknowledgedUpcomingSignature())
+        .thenAnswer((_) async => const Success(null));
 
-    final first = await useCase(GetDashboardSummaryParams(referenceDate: refDate));
+    final first = await useCase(
+      GetDashboardSummaryParams(referenceDate: refDate),
+    );
     expect(first.valueOrNull?.notificationsRead, isFalse);
     final sig = first.valueOrNull!.upcomingAlertSignature;
     expect(sig, isNotEmpty);
 
     // After acknowledging that exact signature, notificationsRead becomes true
-    when(() => dashboardRepo.getAcknowledgedUpcomingSignature()).thenAnswer(
-      (_) async => Success(sig),
-    );
+    when(() => dashboardRepo.getAcknowledgedUpcomingSignature())
+        .thenAnswer((_) async => Success(sig));
     final acknowledged = await useCase(
       GetDashboardSummaryParams(referenceDate: refDate),
     );
@@ -96,9 +95,8 @@ void main() {
 
     // Adding an earlier urgent task changes the signature -> re-triggers unread badge
     final earlierTask = makeTask('t_0', 'Morning standup', refDate, '09:00');
-    when(() => taskRepo.getAllTasks()).thenAnswer(
-      (_) async => Success([task, earlierTask]),
-    );
+    when(() => taskRepo.getAllTasks())
+        .thenAnswer((_) async => Success([task, earlierTask]));
     final retriggered = await useCase(
       GetDashboardSummaryParams(referenceDate: refDate),
     );

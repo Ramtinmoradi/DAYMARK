@@ -3,11 +3,7 @@ import 'package:equatable/equatable.dart';
 import '../../domain/entities/project_with_stats.dart';
 import '../../domain/enums/project_category.dart';
 
-enum ProjectSuccessCode {
-  created,
-  updated,
-  deleted,
-}
+enum ProjectSuccessCode { created, updated, deleted }
 
 sealed class ProjectState extends Equatable {
   const ProjectState();

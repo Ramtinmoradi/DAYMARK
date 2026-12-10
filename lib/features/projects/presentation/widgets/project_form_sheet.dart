@@ -14,22 +14,33 @@ import '../../domain/entities/project.dart';
 import '../../domain/enums/project_category.dart';
 
 class ProjectFormSheet extends StatefulWidget {
-  const ProjectFormSheet({this.existingProject, required this.onSave, super.key});
+  const ProjectFormSheet({
+    this.existingProject,
+    required this.onSave,
+    super.key,
+  });
 
   final ProjectEntity? existingProject;
-  final void Function(String name, ProjectCategory category, DateTime dueDate) onSave;
+  final void Function(String name, ProjectCategory category, DateTime dueDate)
+  onSave;
 
   static Future<void> show(
     BuildContext context, {
     ProjectEntity? existingProject,
-    required void Function(String name, ProjectCategory category, DateTime dueDate) onSave,
+    required void Function(
+      String name,
+      ProjectCategory category,
+      DateTime dueDate,
+    )
+    onSave,
   }) {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       barrierColor: AppColors.barrierColor,
-      builder: (_) => ProjectFormSheet(existingProject: existingProject, onSave: onSave),
+      builder: (_) =>
+          ProjectFormSheet(existingProject: existingProject, onSave: onSave),
     );
   }
 
@@ -46,9 +57,13 @@ class _ProjectFormSheetState extends State<ProjectFormSheet> {
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController(text: widget.existingProject?.name ?? '');
+    _nameController = TextEditingController(
+      text: widget.existingProject?.name ?? '',
+    );
     _category = widget.existingProject?.category ?? ProjectCategory.product;
-    _dueDate = widget.existingProject?.dueDate ?? DateTimeUtils.addDays(DateTimeUtils.today(), 14);
+    _dueDate =
+        widget.existingProject?.dueDate ??
+        DateTimeUtils.addDays(DateTimeUtils.today(), 14);
   }
 
   @override
@@ -126,7 +141,11 @@ class _ProjectFormSheetState extends State<ProjectFormSheet> {
                     backgroundColor: AppColors.background,
                     minimumSize: const Size(32, 32),
                   ),
-                  icon: const Icon(Icons.close_rounded, size: 18, color: AppColors.primaryNavy),
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    size: 18,
+                    color: AppColors.primaryNavy,
+                  ),
                 ),
               ],
             ),
@@ -150,7 +169,12 @@ class _ProjectFormSheetState extends State<ProjectFormSheet> {
                     label: l10n.categoryLabel,
                     value: _category,
                     items: ProjectCategory.values
-                        .map((c) => DropdownMenuItem(value: c, child: Text(_categoryLabel(c))))
+                        .map(
+                          (c) => DropdownMenuItem(
+                            value: c,
+                            child: Text(_categoryLabel(c)),
+                          ),
+                        )
                         .toList(),
                     onChanged: (val) {
                       if (val != null) setState(() => _category = val);

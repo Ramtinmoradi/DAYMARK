@@ -39,7 +39,10 @@ class CalendarHeader extends StatelessWidget {
           children: [
             Text(l10n.calendarTitle, style: AppTypography.displayLgMobile),
             const SizedBox(height: AppSpacing.xs),
-            Text(DateTimeUtils.formatMonthYear(year, month, locale), style: AppTypography.bodySm),
+            Text(
+              DateTimeUtils.formatMonthYear(year, month, locale),
+              style: AppTypography.bodySm,
+            ),
           ],
         ),
         Row(
@@ -57,14 +60,18 @@ class CalendarHeader extends StatelessWidget {
                   ),
                   child: Text(
                     l10n.todayButton,
-                    style: AppTypography.labelMd.copyWith(color: AppColors.deepNavy),
+                    style: AppTypography.labelMd.copyWith(
+                      color: AppColors.deepNavy,
+                    ),
                   ),
                 ),
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
             AppIconButton(
-              icon: isRtl ? Icons.chevron_right_rounded : Icons.chevron_left_rounded,
+              icon: isRtl
+                  ? Icons.chevron_right_rounded
+                  : Icons.chevron_left_rounded,
               semanticLabel: l10n.previousMonthSemantic,
               size: AppDimensions.compactIconButtonSize,
               iconSize: 18,
@@ -72,7 +79,9 @@ class CalendarHeader extends StatelessWidget {
             ),
             const SizedBox(width: AppSpacing.sm),
             AppIconButton(
-              icon: isRtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
+              icon: isRtl
+                  ? Icons.chevron_left_rounded
+                  : Icons.chevron_right_rounded,
               semanticLabel: l10n.nextMonthSemantic,
               size: AppDimensions.compactIconButtonSize,
               iconSize: 18,

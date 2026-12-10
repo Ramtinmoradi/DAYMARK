@@ -45,7 +45,11 @@ class _AppFabState extends State<AppFab> {
               child: const SizedBox(
                 width: AppDimensions.fabSize,
                 height: AppDimensions.fabSize,
-                child: Icon(Icons.add_rounded, size: 26, color: AppColors.surface),
+                child: Icon(
+                  Icons.add_rounded,
+                  size: 26,
+                  color: AppColors.surface,
+                ),
               ),
             ),
           ),

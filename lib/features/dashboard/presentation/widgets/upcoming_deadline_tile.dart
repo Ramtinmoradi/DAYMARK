@@ -52,7 +52,10 @@ class UpcomingDeadlineTile extends StatelessWidget {
               Container(
                 width: 40,
                 height: 40,
-                decoration: BoxDecoration(color: iconBg, borderRadius: AppRadius.defaultAll),
+                decoration: BoxDecoration(
+                  color: iconBg,
+                  borderRadius: AppRadius.defaultAll,
+                ),
                 alignment: Alignment.center,
                 child: Icon(
                   isHigh ? Icons.event_note_outlined : Icons.event_outlined,
@@ -72,7 +75,10 @@ class UpcomingDeadlineTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: AppSpacing.xs),
-                    Text('$projectName · $priorityLabel', style: AppTypography.bodySm),
+                    Text(
+                      '$projectName · $priorityLabel',
+                      style: AppTypography.bodySm,
+                    ),
                   ],
                 ),
               ),

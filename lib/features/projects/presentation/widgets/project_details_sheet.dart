@@ -36,8 +36,12 @@ class ProjectDetailsSheet extends StatelessWidget {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       barrierColor: AppColors.barrierColor,
-      builder: (_) =>
-          ProjectDetailsSheet(item: item, onTaskTap: onTaskTap, onEdit: onEdit, onDelete: onDelete),
+      builder: (_) => ProjectDetailsSheet(
+        item: item,
+        onTaskTap: onTaskTap,
+        onEdit: onEdit,
+        onDelete: onDelete,
+      ),
     );
   }
 
@@ -73,7 +77,9 @@ class ProjectDetailsSheet extends StatelessWidget {
                     children: [
                       Text(
                         categoryLabel,
-                        style: AppTypography.labelMd.copyWith(color: AppColors.onSurfaceVariant),
+                        style: AppTypography.labelMd.copyWith(
+                          color: AppColors.onSurfaceVariant,
+                        ),
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       Text(item.project.name, style: AppTypography.headlineMd),
@@ -87,7 +93,11 @@ class ProjectDetailsSheet extends StatelessWidget {
                     backgroundColor: AppColors.background,
                     minimumSize: const Size(32, 32),
                   ),
-                  icon: const Icon(Icons.close_rounded, size: 18, color: AppColors.primaryNavy),
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    size: 18,
+                    color: AppColors.primaryNavy,
+                  ),
                 ),
               ],
             ),
@@ -100,7 +110,8 @@ class ProjectDetailsSheet extends StatelessWidget {
                 child: ListView.separated(
                   shrinkWrap: true,
                   itemCount: item.tasks.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
+                  separatorBuilder: (_, _) =>
+                      const SizedBox(height: AppSpacing.sm),
                   itemBuilder: (_, index) {
                     final task = item.tasks[index];
                     return InkWell(
@@ -129,9 +140,13 @@ class ProjectDetailsSheet extends StatelessWidget {
                             ),
                             const SizedBox(width: AppSpacing.sm),
                             Text(
-                              task.isCompleted ? l10n.statusCompleted : l10n.statusActive,
+                              task.isCompleted
+                                  ? l10n.statusCompleted
+                                  : l10n.statusActive,
                               style: AppTypography.labelMd.copyWith(
-                                color: task.isCompleted ? AppColors.success : AppColors.primaryNavy,
+                                color: task.isCompleted
+                                    ? AppColors.success
+                                    : AppColors.primaryNavy,
                               ),
                             ),
                           ],

@@ -67,7 +67,9 @@ class CalendarMonthGrid extends StatelessWidget {
       final date = DateTime(year, month, day);
       final key = DateTimeUtils.toIsoDate(date);
       final dayTasks = tasksByDateKey[key] ?? const [];
-      final hasHigh = dayTasks.any((t) => t.priority == TaskPriority.high && !t.isCompleted);
+      final hasHigh = dayTasks.any(
+        (t) => t.priority == TaskPriority.high && !t.isCompleted,
+      );
 
       cells.add(
         CalendarDayCell(
@@ -97,11 +99,15 @@ class CalendarMonthGrid extends StatelessWidget {
                 .map(
                   (label) => Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppSpacing.xs,
+                      ),
                       child: Text(
                         label,
                         textAlign: TextAlign.center,
-                        style: AppTypography.labelMd.copyWith(color: AppColors.onSurfaceVariant),
+                        style: AppTypography.labelMd.copyWith(
+                          color: AppColors.onSurfaceVariant,
+                        ),
                       ),
                     ),
                   ),

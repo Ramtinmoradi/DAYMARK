@@ -7,10 +7,7 @@ import '../entities/reminder_schedule_result.dart';
 import '../repositories/reminder_repository.dart';
 
 class SyncTaskReminderParams extends Equatable {
-  const SyncTaskReminderParams({
-    required this.task,
-    required this.localeCode,
-  });
+  const SyncTaskReminderParams({required this.task, required this.localeCode});
 
   final TaskEntity task;
   final String localeCode;

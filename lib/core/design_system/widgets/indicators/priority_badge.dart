@@ -9,7 +9,11 @@ import '../../tokens/app_spacing.dart';
 enum PriorityBadgeLevel { low, medium, high }
 
 class PriorityBadge extends StatelessWidget {
-  const PriorityBadge({required this.level, this.horizontalPadding = AppSpacing.sm, super.key});
+  const PriorityBadge({
+    required this.level,
+    this.horizontalPadding = AppSpacing.sm,
+    super.key,
+  });
 
   final PriorityBadgeLevel level;
   final double horizontalPadding;
@@ -39,7 +43,10 @@ class PriorityBadge extends StatelessWidget {
     };
 
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: AppSpacing.xs),
+      padding: EdgeInsets.symmetric(
+        horizontal: horizontalPadding,
+        vertical: AppSpacing.xs,
+      ),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: AppRadius.fullAll,
@@ -49,7 +56,11 @@ class PriorityBadge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (level == PriorityBadgeLevel.high) ...[
-            const Icon(Icons.flag_outlined, size: 14, color: AppColors.accentOrange),
+            const Icon(
+              Icons.flag_outlined,
+              size: 14,
+              color: AppColors.accentOrange,
+            ),
             const SizedBox(width: AppSpacing.xs),
           ],
           Text(label, style: AppTypography.labelMd.copyWith(color: fg)),

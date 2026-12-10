@@ -37,10 +37,7 @@ class ReminderCalculationResult {
 
 /// Pure-Dart reminder schedule calculator and iOS-limit prioritizer.
 abstract final class ReminderTimeCalculator {
-  static ReminderCalculationResult calculate(
-    TaskEntity task, {
-    DateTime? now,
-  }) {
+  static ReminderCalculationResult calculate(TaskEntity task, {DateTime? now}) {
     if (task.isCompleted) {
       return const ReminderCalculationResult.ineligible(
         ReminderCalculationFailureReason.taskCompleted,
@@ -102,9 +99,7 @@ abstract final class ReminderTimeCalculator {
         eligible.add(result.computed!);
       }
     }
-    eligible.sort(
-      (a, b) => a.reminderDateTime.compareTo(b.reminderDateTime),
-    );
+    eligible.sort((a, b) => a.reminderDateTime.compareTo(b.reminderDateTime));
     if (maxCount != null && eligible.length > maxCount) {
       return eligible.take(maxCount).toList();
     }

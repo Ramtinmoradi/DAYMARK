@@ -98,9 +98,16 @@ class TaskCard extends StatelessWidget {
                       children: [
                         Text(
                           projectName,
-                          style: AppTypography.bodySm.copyWith(color: AppColors.onSurfaceVariant),
+                          style: AppTypography.bodySm.copyWith(
+                            color: AppColors.onSurfaceVariant,
+                          ),
                         ),
-                        Text(timeLabel, style: AppTypography.monoSm.copyWith(color: timeColor)),
+                        Text(
+                          timeLabel,
+                          style: AppTypography.monoSm.copyWith(
+                            color: timeColor,
+                          ),
+                        ),
                       ],
                     ),
                   ],

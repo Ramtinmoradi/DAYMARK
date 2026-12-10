@@ -32,16 +32,23 @@ class AppFilterChip extends StatelessWidget {
           child: AnimatedContainer(
             duration: AppMotion.stateChange,
             curve: AppMotion.stateChangeCurve,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.sm,
+            ),
             decoration: BoxDecoration(
               color: isSelected ? AppColors.primaryNavy : AppColors.surface,
               borderRadius: AppRadius.fullAll,
-              border: Border.all(color: isSelected ? AppColors.primaryNavy : AppColors.border),
+              border: Border.all(
+                color: isSelected ? AppColors.primaryNavy : AppColors.border,
+              ),
             ),
             child: Text(
               label,
               style: AppTypography.labelMd.copyWith(
-                color: isSelected ? AppColors.surface : AppColors.onSurfaceVariant,
+                color: isSelected
+                    ? AppColors.surface
+                    : AppColors.onSurfaceVariant,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),

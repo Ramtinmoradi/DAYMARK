@@ -55,7 +55,8 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
   @override
   void initState() {
     super.initState();
-    _dueDate = widget.initialDate ?? DateTimeUtils.addDays(DateTimeUtils.today(), 1);
+    _dueDate =
+        widget.initialDate ?? DateTimeUtils.addDays(DateTimeUtils.today(), 1);
   }
 
   @override
@@ -111,7 +112,10 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
 
   Future<void> _pickTime() async {
     final t24 = DateTimeUtils.to24Hour(_dueTime).split(':');
-    final initial = TimeOfDay(hour: int.tryParse(t24[0]) ?? 10, minute: int.tryParse(t24[1]) ?? 30);
+    final initial = TimeOfDay(
+      hour: int.tryParse(t24[0]) ?? 10,
+      minute: int.tryParse(t24[1]) ?? 30,
+    );
     final picked = await showTimePicker(context: context, initialTime: initial);
     if (picked != null) {
       final hh = picked.hour.toString().padLeft(2, '0');
@@ -189,7 +193,10 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                                 state.reminderScheduleStatus ==
                                     ReminderScheduleStatus.skippedPast) ...[
                               const SizedBox(height: AppSpacing.sm),
-                              _buildReminderNoticeBanner(context, state.reminderScheduleStatus!),
+                              _buildReminderNoticeBanner(
+                                context,
+                                state.reminderScheduleStatus!,
+                              ),
                             ],
                             const SizedBox(height: AppSpacing.md),
                           ],
@@ -278,9 +285,16 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
         children: [
           Row(
             children: [
-              const Icon(Icons.check_circle_outline, size: 20, color: AppColors.success),
+              const Icon(
+                Icons.check_circle_outline,
+                size: 20,
+                color: AppColors.success,
+              ),
               const SizedBox(width: AppSpacing.sm),
-              Text(l10n.taskSaved, style: AppTypography.bodySm.copyWith(color: AppColors.success)),
+              Text(
+                l10n.taskSaved,
+                style: AppTypography.bodySm.copyWith(color: AppColors.success),
+              ),
             ],
           ),
           Row(
@@ -318,7 +332,10 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
     );
   }
 
-  Widget _buildReminderNoticeBanner(BuildContext context, ReminderScheduleStatus status) {
+  Widget _buildReminderNoticeBanner(
+    BuildContext context,
+    ReminderScheduleStatus status,
+  ) {
     final l10n = context.l10n;
     final isDenied = status == ReminderScheduleStatus.permissionDenied;
     return Container(
@@ -331,12 +348,20 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.notifications_off_outlined, size: 18, color: AppColors.onSoftOrange),
+          const Icon(
+            Icons.notifications_off_outlined,
+            size: 18,
+            color: AppColors.onSoftOrange,
+          ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
-              isDenied ? l10n.reminderPermissionDeniedBanner : l10n.reminderSkippedPastBanner,
-              style: AppTypography.bodySm.copyWith(color: AppColors.onSoftOrange),
+              isDenied
+                  ? l10n.reminderPermissionDeniedBanner
+                  : l10n.reminderSkippedPastBanner,
+              style: AppTypography.bodySm.copyWith(
+                color: AppColors.onSoftOrange,
+              ),
             ),
           ),
           if (isDenied) ...[
@@ -377,7 +402,9 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
             label: l10n.taskTitleLabel,
             isRequired: true,
             hint: l10n.taskTitleHint,
-            errorText: state.validationError != null ? l10n.validationTaskTitleRequired : null,
+            errorText: state.validationError != null
+                ? l10n.validationTaskTitleRequired
+                : null,
             onChanged: (_) => setState(() => _isDirty = true),
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -403,7 +430,10 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(l10n.projectLabel, style: AppTypography.labelMd.copyWith(color: AppColors.deepNavy)),
+        Text(
+          l10n.projectLabel,
+          style: AppTypography.labelMd.copyWith(color: AppColors.deepNavy),
+        ),
         const SizedBox(height: AppSpacing.sm),
         Wrap(
           spacing: AppSpacing.sm,
@@ -455,7 +485,10 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(l10n.priorityLabel, style: AppTypography.labelMd.copyWith(color: AppColors.deepNavy)),
+        Text(
+          l10n.priorityLabel,
+          style: AppTypography.labelMd.copyWith(color: AppColors.deepNavy),
+        ),
         const SizedBox(height: AppSpacing.sm),
         Row(
           children: TaskPriority.values.map((p) {
@@ -518,7 +551,12 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                             ),
                             const SizedBox(width: AppSpacing.xs),
                           ],
-                          Text(pLabel, style: AppTypography.labelMd.copyWith(color: textColor)),
+                          Text(
+                            pLabel,
+                            style: AppTypography.labelMd.copyWith(
+                              color: textColor,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -568,7 +606,9 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                   children: [
                     Text(
                       l10n.reminderPreferenceTitle,
-                      style: AppTypography.titleMd.copyWith(color: AppColors.deepNavy),
+                      style: AppTypography.titleMd.copyWith(
+                        color: AppColors.deepNavy,
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
@@ -577,7 +617,10 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                           : (_reminderOffsetMinutes == 0
                                 ? l10n.reminderAtDueTime
                                 : l10n.reminderMinutesBeforeDue(
-                                    DateTimeUtils.formatInt(_reminderOffsetMinutes, locale),
+                                    DateTimeUtils.formatInt(
+                                      _reminderOffsetMinutes,
+                                      locale,
+                                    ),
                                   )),
                       style: AppTypography.bodySm,
                     ),
@@ -613,7 +656,9 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                 return Expanded(
                   child: Padding(
                     padding: EdgeInsetsDirectional.only(
-                      end: offset == AppConstants.reminderOffsets.last ? 0 : AppSpacing.sm,
+                      end: offset == AppConstants.reminderOffsets.last
+                          ? 0
+                          : AppSpacing.sm,
                     ),
                     child: InkWell(
                       onTap: () {
@@ -625,19 +670,27 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                       borderRadius: AppRadius.defaultAll,
                       child: AnimatedContainer(
                         duration: AppMotion.stateChange,
-                        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs + 2),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: AppSpacing.xs + 2,
+                        ),
                         decoration: BoxDecoration(
-                          color: selected ? AppColors.mutedBlue : AppColors.background,
+                          color: selected
+                              ? AppColors.mutedBlue
+                              : AppColors.background,
                           borderRadius: AppRadius.defaultAll,
                           border: Border.all(
-                            color: selected ? AppColors.primaryNavy : AppColors.border,
+                            color: selected
+                                ? AppColors.primaryNavy
+                                : AppColors.border,
                           ),
                         ),
                         alignment: Alignment.center,
                         child: Text(
                           label,
                           style: AppTypography.labelMd.copyWith(
-                            color: selected ? AppColors.deepNavy : AppColors.onSurfaceVariant,
+                            color: selected
+                                ? AppColors.deepNavy
+                                : AppColors.onSurfaceVariant,
                           ),
                         ),
                       ),

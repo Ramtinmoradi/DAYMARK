@@ -72,7 +72,9 @@ class CalendarDayCell extends StatelessWidget {
               decoration: BoxDecoration(
                 color: bg,
                 shape: BoxShape.circle,
-                border: !isSelected && isToday ? Border.all(color: AppColors.primaryNavy) : null,
+                border: !isSelected && isToday
+                    ? Border.all(color: AppColors.primaryNavy)
+                    : null,
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,

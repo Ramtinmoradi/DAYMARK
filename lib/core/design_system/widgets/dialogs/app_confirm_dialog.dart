@@ -63,9 +63,17 @@ class AppConfirmDialog extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: AppTypography.titleLg.copyWith(color: AppColors.deepNavy)),
+            Text(
+              title,
+              style: AppTypography.titleLg.copyWith(color: AppColors.deepNavy),
+            ),
             const SizedBox(height: AppSpacing.xs),
-            Text(message, style: AppTypography.bodyMd.copyWith(color: AppColors.onSurfaceVariant)),
+            Text(
+              message,
+              style: AppTypography.bodyMd.copyWith(
+                color: AppColors.onSurfaceVariant,
+              ),
+            ),
             const SizedBox(height: AppSpacing.lg),
             Row(
               children: [

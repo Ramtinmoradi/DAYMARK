@@ -40,17 +40,23 @@ class AppLocaleCubit extends Cubit<AppLocaleState> {
   Future<void> loadLocale() async {
     final result = await _getUserProfile(const NoParams());
     result.fold(
-      onFailure: (failure) =>
-          emit(AppLocaleState(locale: state.locale, errorMessage: failure.message)),
-      onSuccess: (profile) => emit(AppLocaleState(locale: Locale(profile.languageCode))),
+      onFailure: (failure) => emit(
+        AppLocaleState(locale: state.locale, errorMessage: failure.message),
+      ),
+      onSuccess: (profile) =>
+          emit(AppLocaleState(locale: Locale(profile.languageCode))),
     );
   }
 
   Future<bool> changeLanguage(String languageCode) async {
-    final result = await _saveAppLanguage(SaveAppLanguageParams(languageCode: languageCode));
+    final result = await _saveAppLanguage(
+      SaveAppLanguageParams(languageCode: languageCode),
+    );
     return result.fold(
       onFailure: (failure) {
-        emit(AppLocaleState(locale: state.locale, errorMessage: failure.message));
+        emit(
+          AppLocaleState(locale: state.locale, errorMessage: failure.message),
+        );
         return false;
       },
       onSuccess: (profile) {

@@ -36,7 +36,11 @@ class NotificationsPopover extends StatelessWidget {
         borderRadius: AppRadius.lgAll,
         border: Border.all(color: AppColors.border),
         boxShadow: const [
-          BoxShadow(color: AppColors.overlayShadowTint, blurRadius: 16, offset: Offset(0, 4)),
+          BoxShadow(
+            color: AppColors.overlayShadowTint,
+            blurRadius: 16,
+            offset: Offset(0, 4),
+          ),
         ],
       ),
       child: Column(
@@ -57,7 +61,9 @@ class NotificationsPopover extends StatelessWidget {
                 onTap: onMarkAllRead,
                 child: Text(
                   l10n.markAllRead,
-                  style: AppTypography.labelMd.copyWith(color: AppColors.primaryNavy),
+                  style: AppTypography.labelMd.copyWith(
+                    color: AppColors.primaryNavy,
+                  ),
                 ),
               ),
             ],
@@ -70,8 +76,14 @@ class NotificationsPopover extends StatelessWidget {
           else
             ...List.generate(urgentTasks.length, (index) {
               final task = urgentTasks[index];
-              final isToday = DateTimeUtils.isSameDay(task.dueDate, referenceDate);
-              final timeText = DateTimeUtils.formatDisplayTime(task.dueTime, locale);
+              final isToday = DateTimeUtils.isSameDay(
+                task.dueDate,
+                referenceDate,
+              );
+              final timeText = DateTimeUtils.formatDisplayTime(
+                task.dueTime,
+                locale,
+              );
               final label = isToday
                   ? l10n.todayWithTime(timeText)
                   : '${DateTimeUtils.formatShortDate(task.dueDate, locale)} · $timeText';
@@ -97,12 +109,16 @@ class NotificationsPopover extends StatelessWidget {
                       children: [
                         Text(
                           task.title,
-                          style: AppTypography.bodySm.copyWith(color: AppColors.mainText),
+                          style: AppTypography.bodySm.copyWith(
+                            color: AppColors.mainText,
+                          ),
                         ),
                         const SizedBox(height: AppSpacing.xs),
                         Text(
                           '$priorityLabel · $label',
-                          style: AppTypography.monoSm.copyWith(color: AppColors.onSoftOrange),
+                          style: AppTypography.monoSm.copyWith(
+                            color: AppColors.onSoftOrange,
+                          ),
                         ),
                       ],
                     ),

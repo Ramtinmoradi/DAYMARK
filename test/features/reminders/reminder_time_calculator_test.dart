@@ -57,36 +57,43 @@ void main() {
       expect(res.computed!.reminderDateTime, DateTime(2026, 12, 14, 23, 45));
     });
 
-    test('marks completed, disabled, invalid time, and past reminders ineligible', () {
-      expect(
-        ReminderTimeCalculator.calculate(
-          _makeTask(status: TaskStatus.completed),
-          now: now,
-        ).failureReason,
-        ReminderCalculationFailureReason.taskCompleted,
-      );
-      expect(
-        ReminderTimeCalculator.calculate(
-          _makeTask(reminderEnabled: false),
-          now: now,
-        ).failureReason,
-        ReminderCalculationFailureReason.reminderDisabled,
-      );
-      expect(
-        ReminderTimeCalculator.calculate(
-          _makeTask(dueTime: 'invalid-time'),
-          now: now,
-        ).failureReason,
-        ReminderCalculationFailureReason.invalidDueTime,
-      );
-      expect(
-        ReminderTimeCalculator.calculate(
-          _makeTask(dueDate: DateTime(2026, 12, 10), dueTime: '9:15 AM', reminderOffsetMinutes: 30),
-          now: now,
-        ).failureReason,
-        ReminderCalculationFailureReason.inPast,
-      );
-    });
+    test(
+      'marks completed, disabled, invalid time, and past reminders ineligible',
+      () {
+        expect(
+          ReminderTimeCalculator.calculate(
+            _makeTask(status: TaskStatus.completed),
+            now: now,
+          ).failureReason,
+          ReminderCalculationFailureReason.taskCompleted,
+        );
+        expect(
+          ReminderTimeCalculator.calculate(
+            _makeTask(reminderEnabled: false),
+            now: now,
+          ).failureReason,
+          ReminderCalculationFailureReason.reminderDisabled,
+        );
+        expect(
+          ReminderTimeCalculator.calculate(
+            _makeTask(dueTime: 'invalid-time'),
+            now: now,
+          ).failureReason,
+          ReminderCalculationFailureReason.invalidDueTime,
+        );
+        expect(
+          ReminderTimeCalculator.calculate(
+            _makeTask(
+              dueDate: DateTime(2026, 12, 10),
+              dueTime: '9:15 AM',
+              reminderOffsetMinutes: 30,
+            ),
+            now: now,
+          ).failureReason,
+          ReminderCalculationFailureReason.inPast,
+        );
+      },
+    );
   });
 
   group('ReminderTimeCalculator.prioritizeUpcoming', () {

@@ -24,7 +24,8 @@ class ProjectProgress extends StatelessWidget {
   Widget build(BuildContext context) {
     final clamped = progress.clamp(0.0, 1.0);
     final resolvedFill =
-        fillColor ?? (isLowProgress ? AppColors.accentOrange : AppColors.primaryNavy);
+        fillColor ??
+        (isLowProgress ? AppColors.accentOrange : AppColors.primaryNavy);
 
     return ClipRRect(
       borderRadius: AppRadius.fullAll,
@@ -40,7 +41,10 @@ class ProjectProgress extends StatelessWidget {
               duration: AppMotion.surfaceEnter,
               curve: AppMotion.surfaceEnterCurve,
               height: height,
-              decoration: BoxDecoration(color: resolvedFill, borderRadius: AppRadius.fullAll),
+              decoration: BoxDecoration(
+                color: resolvedFill,
+                borderRadius: AppRadius.fullAll,
+              ),
             ),
           ),
         ),

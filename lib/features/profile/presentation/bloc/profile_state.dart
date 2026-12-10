@@ -2,9 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import '../../domain/entities/user_profile.dart';
 
-enum ProfileStatusCode {
-  nameSaved,
-}
+enum ProfileStatusCode { nameSaved }
 
 sealed class ProfileState extends Equatable {
   const ProfileState();

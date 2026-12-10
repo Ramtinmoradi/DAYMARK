@@ -32,7 +32,11 @@ class SubtaskChecklistItem extends StatelessWidget {
           IconButton(
             onPressed: onDelete,
             tooltip: context.l10n.removeSubtaskTooltip,
-            icon: const Icon(Icons.close_rounded, size: 16, color: AppColors.onSurfaceVariant),
+            icon: const Icon(
+              Icons.close_rounded,
+              size: 16,
+              color: AppColors.onSurfaceVariant,
+            ),
             constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
             padding: EdgeInsets.zero,
           ),
