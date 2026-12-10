@@ -11,6 +11,7 @@ import '../../../../core/storage/storage_keys.dart';
 import '../../../../core/utils/date_time_utils.dart';
 import '../../../projects/data/models/project_model.dart';
 import '../../../projects/domain/enums/project_category.dart';
+import '../../../reminders/domain/repositories/reminder_preferences_repository.dart';
 import '../../../reminders/domain/repositories/reminder_repository.dart';
 import '../../../tasks/data/models/task_model.dart';
 import '../../../tasks/domain/enums/task_priority.dart';
@@ -28,6 +29,7 @@ class _ParsedBackup {
     required this.hasCompletedOnboarding,
     required this.languageCode,
     required this.acknowledgedUpcomingSignature,
+    required this.snoozeDurationMinutes,
   });
 
   final int schemaVersion;
@@ -38,6 +40,7 @@ class _ParsedBackup {
   final bool? hasCompletedOnboarding;
   final String? languageCode;
   final String? acknowledgedUpcomingSignature;
+  final int? snoozeDurationMinutes;
 }
 
 class _SettingSnapshot {
@@ -52,24 +55,29 @@ class _BackupSnapshot {
     required this.tasks,
     required this.projects,
     required this.settings,
+    required this.snoozeEntries,
   });
 
   final List<Map<String, dynamic>> tasks;
   final List<Map<String, dynamic>> projects;
   final Map<String, _SettingSnapshot> settings;
+  final Map<String, String> snoozeEntries;
 }
 
 class BackupRepositoryImpl implements BackupRepository {
   BackupRepositoryImpl({
     required LocalStorage storage,
     required ReminderRepository reminderRepository,
+    required ReminderPreferencesRepository reminderPreferencesRepository,
     DateTime Function()? nowProvider,
   }) : _storage = storage,
        _reminderRepository = reminderRepository,
+       _preferencesRepository = reminderPreferencesRepository,
        _nowProvider = nowProvider ?? DateTime.now;
 
   final LocalStorage _storage;
   final ReminderRepository _reminderRepository;
+  final ReminderPreferencesRepository _preferencesRepository;
   final DateTime Function() _nowProvider;
 
   @override
@@ -96,6 +104,10 @@ class BackupRepositoryImpl implements BackupRepository {
         StorageKeys.settingsBox,
         StorageKeys.acknowledgedUpcomingSignatureKey,
       );
+      final snoozeDuration = await _storage.readInt(
+        StorageKeys.remindersBox,
+        StorageKeys.snoozeDurationMinutesKey,
+      );
 
       final payload = <String, dynamic>{
         'app': AppConstants.appName,
@@ -109,6 +121,7 @@ class BackupRepositoryImpl implements BackupRepository {
           'languageCode':
               languageCode ?? AppBuildConfig.resolveDefaultLanguageCode(),
           'acknowledgedUpcomingSignature': acknowledgedSignature,
+          'snoozeDurationMinutes': snoozeDuration,
         },
       };
 
@@ -194,6 +207,13 @@ class BackupRepositoryImpl implements BackupRepository {
           data.acknowledgedUpcomingSignature!,
         );
       }
+      if (data.snoozeDurationMinutes != null) {
+        final preferenceResult = await _preferencesRepository
+            .saveSnoozeDurationMinutes(data.snoozeDurationMinutes!);
+        if (preferenceResult.isFailure) {
+          throw preferenceResult.failureOrNull!;
+        }
+      }
 
       final taskEntities = data.tasks.map((m) => m.toEntity()).toList();
       final reconcileResult = await _reminderRepository.reconcileAllReminders(
@@ -247,6 +267,13 @@ class BackupRepositoryImpl implements BackupRepository {
       StorageKeys.settingsBox,
       StorageKeys.acknowledgedUpcomingSignatureKey,
     );
+    final snoozeDuration = await _storage.readInt(
+      StorageKeys.remindersBox,
+      StorageKeys.snoozeDurationMinutesKey,
+    );
+    final reminderEntries = await _storage.readStringEntries(
+      StorageKeys.remindersBox,
+    );
 
     return _BackupSnapshot(
       tasks: await _storage.readAllRecords(StorageKeys.tasksBox),
@@ -268,6 +295,15 @@ class BackupRepositoryImpl implements BackupRepository {
           exists: signature != null,
           value: signature,
         ),
+        StorageKeys.snoozeDurationMinutesKey: _SettingSnapshot(
+          exists: snoozeDuration != null,
+          value: snoozeDuration,
+        ),
+      },
+      snoozeEntries: {
+        for (final entry in reminderEntries.entries)
+          if (entry.key.startsWith(StorageKeys.snoozeDeadlinePrefix))
+            entry.key: entry.value,
       },
     );
   }
@@ -291,7 +327,12 @@ class BackupRepositoryImpl implements BackupRepository {
     for (final entry in snapshot.settings.entries) {
       final setting = entry.value;
       if (!setting.exists) {
-        await _storage.deleteRecord(StorageKeys.settingsBox, entry.key);
+        await _storage.deleteRecord(
+          entry.key == StorageKeys.snoozeDurationMinutesKey
+              ? StorageKeys.remindersBox
+              : StorageKeys.settingsBox,
+          entry.key,
+        );
         continue;
       }
       switch (entry.key) {
@@ -309,7 +350,29 @@ class BackupRepositoryImpl implements BackupRepository {
             entry.key,
             setting.value as bool,
           );
+        case StorageKeys.snoozeDurationMinutesKey:
+          await _storage.writeInt(
+            StorageKeys.remindersBox,
+            entry.key,
+            setting.value as int,
+          );
       }
+    }
+
+    final reminderEntries = await _storage.readStringEntries(
+      StorageKeys.remindersBox,
+    );
+    for (final entry in reminderEntries.entries) {
+      if (entry.key.startsWith(StorageKeys.snoozeDeadlinePrefix)) {
+        await _storage.deleteRecord(StorageKeys.remindersBox, entry.key);
+      }
+    }
+    for (final entry in snapshot.snoozeEntries.entries) {
+      await _storage.writeString(
+        StorageKeys.remindersBox,
+        entry.key,
+        entry.value,
+      );
     }
   }
 
@@ -488,6 +551,7 @@ class BackupRepositoryImpl implements BackupRepository {
     bool? hasCompletedOnboarding;
     String? languageCode;
     String? acknowledgedUpcomingSignature;
+    int? snoozeDurationMinutes;
 
     final rawSettings = map['settings'];
     if (rawSettings is! Map) {
@@ -551,6 +615,19 @@ class BackupRepositoryImpl implements BackupRepository {
       );
     }
     acknowledgedUpcomingSignature = rawSig as String?;
+    final rawSnoozeDuration = settings['snoozeDurationMinutes'];
+    if (rawSnoozeDuration != null) {
+      if (rawSnoozeDuration is! int ||
+          !{5, 10, 15, 30, 60}.contains(rawSnoozeDuration)) {
+        return const ResultFailure(
+          BackupValidationFailure(
+            'Backup snooze duration is invalid.',
+            code: 'backup_invalid_settings',
+          ),
+        );
+      }
+      snoozeDurationMinutes = rawSnoozeDuration;
+    }
 
     final exportedAtIso = map['exportedAt'];
     if (exportedAtIso is! String || DateTime.tryParse(exportedAtIso) == null) {
@@ -572,6 +649,7 @@ class BackupRepositoryImpl implements BackupRepository {
         hasCompletedOnboarding: hasCompletedOnboarding,
         languageCode: languageCode,
         acknowledgedUpcomingSignature: acknowledgedUpcomingSignature,
+        snoozeDurationMinutes: snoozeDurationMinutes,
       ),
     );
   }
