@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/design_system/theme/app_colors.dart';
 import '../../core/design_system/theme/app_theme_extensions.dart';
@@ -11,8 +11,7 @@ extension DaymarkContextExtensions on BuildContext {
       Theme.of(this).extension<DaymarkColors>() ?? DaymarkColors.light;
 
   DaymarkTypography get daymarkTypography =>
-      Theme.of(this).extension<DaymarkTypography>() ??
-      DaymarkTypography.standard;
+      Theme.of(this).extension<DaymarkTypography>() ?? DaymarkTypography.standard;
 
   AppLocalizations get l10n => AppLocalizations.of(this)!;
 
