@@ -330,9 +330,6 @@ class _AllTasksPageState extends State<AllTasksPage> {
                 await context.push(
                   RoutePaths.createTaskLocation(returnTo: RoutePaths.tasks),
                 );
-                if (context.mounted) {
-                  context.read<TaskListBloc>().add(const TaskListLoadedEvent());
-                }
               },
             ),
           ],
@@ -372,9 +369,6 @@ class _AllTasksPageState extends State<AllTasksPage> {
               await context.push(
                 RoutePaths.createTaskLocation(returnTo: RoutePaths.tasks),
               );
-              if (context.mounted) {
-                context.read<TaskListBloc>().add(const TaskListLoadedEvent());
-              }
             }
           : () {
               _searchController.clear();
@@ -449,11 +443,6 @@ class _AllTasksPageState extends State<AllTasksPage> {
                           returnTo: RoutePaths.tasks,
                         ),
                       );
-                      if (context.mounted) {
-                        context.read<TaskListBloc>().add(
-                          const TaskListLoadedEvent(),
-                        );
-                      }
                     },
                   ),
                 );
