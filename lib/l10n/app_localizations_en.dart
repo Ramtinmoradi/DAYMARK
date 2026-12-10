@@ -753,6 +753,47 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reminderSyncError => 'Unable to synchronize local reminders.';
 
   @override
+  String get snoozeDurationLabel => 'Remind me later';
+
+  @override
+  String get snoozeDurationDescription =>
+      'Choose how long DAYMARK waits before reminding you again.';
+
+  @override
+  String get snoozeDuration5Minutes => '5 minutes';
+
+  @override
+  String get snoozeDuration10Minutes => '10 minutes';
+
+  @override
+  String get snoozeDuration15Minutes => '15 minutes';
+
+  @override
+  String get snoozeDuration30Minutes => '30 minutes';
+
+  @override
+  String get snoozeDuration60Minutes => '60 minutes';
+
+  @override
+  String get snoozeDurationSavedToast => 'Snooze duration saved.';
+
+  @override
+  String get snoozeDurationSaveError => 'Unable to save snooze duration.';
+
+  @override
+  String get snoozeDurationLoadError => 'Unable to load snooze duration.';
+
+  @override
+  String get notificationActionDone => 'Done';
+
+  @override
+  String get notificationActionSnooze => 'Remind me later';
+
+  @override
+  String get notificationActionError =>
+      'Unable to process the notification action.';
+
+  @override
   String get backupRestoreTitle => 'Local Backup & Restore';
 
   @override
