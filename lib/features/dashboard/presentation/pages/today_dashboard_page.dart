@@ -36,25 +36,16 @@ class _TodayDashboardPageState extends State<TodayDashboardPage> {
     await context.push(
       RoutePaths.createTaskLocation(returnTo: RoutePaths.today),
     );
-    if (context.mounted) {
-      context.read<DashboardBloc>().add(const DashboardLoadedEvent());
-    }
   }
 
   Future<void> _openTaskDetails(BuildContext context, String taskId) async {
     await context.push(
       RoutePaths.taskDetailsLocation(taskId, returnTo: RoutePaths.today),
     );
-    if (context.mounted) {
-      context.read<DashboardBloc>().add(const DashboardLoadedEvent());
-    }
   }
 
   Future<void> _openProfile(BuildContext context) async {
     await context.push(RoutePaths.profile);
-    if (context.mounted) {
-      context.read<DashboardBloc>().add(const DashboardLoadedEvent());
-    }
   }
 
   String _greetingText(BuildContext context, DashboardState state) {
