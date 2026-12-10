@@ -25,8 +25,7 @@ final class StorageInitializationFailure extends Failure {
 
 final class InvalidStoredDataFailure extends Failure {
   const InvalidStoredDataFailure([
-    super.message =
-        'Stored data is corrupted. Showing default preview without overwriting saved data.',
+    super.message = 'Stored data is corrupted. Showing default preview without overwriting saved data.',
   ]);
 }
 
@@ -54,8 +53,7 @@ final class ValidationFailure extends Failure {
 
 final class DuplicateOperationFailure extends Failure {
   const DuplicateOperationFailure([
-    super.message =
-        'This operation has already been performed or conflicts with existing data.',
+    super.message = 'This operation has already been performed or conflicts with existing data.',
   ]);
 }
 
@@ -73,6 +71,31 @@ final class ReminderFailure extends Failure {
 
 final class BackupValidationFailure extends Failure {
   const BackupValidationFailure(super.message, {this.code});
+
+  final String? code;
+
+  @override
+  List<Object?> get props => [message, code];
+}
+
+final class BackupRestoreFailure extends Failure {
+  const BackupRestoreFailure({
+    required this.originalMessage,
+    required this.rollbackMessage,
+  }) : super(
+         'Backup restore failed: $originalMessage '
+         'Rollback also failed: $rollbackMessage',
+       );
+
+  final String originalMessage;
+  final String rollbackMessage;
+
+  @override
+  List<Object?> get props => [originalMessage, rollbackMessage];
+}
+
+final class BackupFileFailure extends Failure {
+  const BackupFileFailure(super.message, {this.code});
 
   final String? code;
 

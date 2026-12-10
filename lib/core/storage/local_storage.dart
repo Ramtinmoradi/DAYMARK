@@ -35,10 +35,11 @@ abstract interface class LocalStorage {
 
   Future<int?> readInt(String boxName, String key);
   Future<void> writeInt(String boxName, String key, int value);
+  Future<Map<String, int>> readIntEntries(String boxName);
 }
 
 /// Hive-backed [LocalStorage] implementation with safe initialization,
-/// one-time versioned pre-release demo-data reset migration, JSON serialization,
+/// one-time versioned local-data migration, JSON serialization,
 /// and non-destructive corruption detection.
 final class HiveLocalStorageImpl implements LocalStorage {
   HiveLocalStorageImpl({HiveInterface? hive, bool skipFlutterInit = false})
@@ -93,9 +94,9 @@ final class HiveLocalStorageImpl implements LocalStorage {
 
   /// Runs one-time versioned local data migrations.
   ///
-  /// Version 1 performs a one-time reset of pre-release demo data only when
-  /// [StorageKeys.storageVersionKey] is `< 1` (fresh install or pre-v1 build).
-  /// Existing user data at version >= 1 is never cleared on upgrade.
+  /// Version 1 is a compatibility marker for existing local data. It never
+  /// clears or rewrites user records; future migrations must migrate records
+  /// individually and only advance the version after they complete.
   Future<void> _runVersionedMigrations() async {
     final migrationBox = _boxes[StorageKeys.migrationBox];
     if (migrationBox == null || !migrationBox.isOpen) {
@@ -112,16 +113,13 @@ final class HiveLocalStorageImpl implements LocalStorage {
     }
 
     try {
-      await _boxes[StorageKeys.tasksBox]!.clear();
-      await _boxes[StorageKeys.projectsBox]!.clear();
-      await _boxes[StorageKeys.settingsBox]!.clear();
       await migrationBox.put(
         StorageKeys.storageVersionKey,
         StorageKeys.currentStorageVersion,
       );
     } catch (e) {
       throw StorageInitializationException(
-        'Failed to complete one-time local data reset migration: $e',
+        'Failed to complete local storage migration: $e',
       );
     }
   }
@@ -317,6 +315,28 @@ final class HiveLocalStorageImpl implements LocalStorage {
       rethrow;
     } catch (e) {
       throw StorageException('Failed to save setting "$key": $e');
+    }
+  }
+
+  @override
+  Future<Map<String, int>> readIntEntries(String boxName) async {
+    try {
+      final box = _requireBox(boxName);
+      final entries = <String, int>{};
+      for (final key in box.keys) {
+        if (key is! String) continue;
+        final raw = box.get(key);
+        if (raw is int) {
+          entries[key] = raw;
+        } else if (raw is num) {
+          entries[key] = raw.toInt();
+        }
+      }
+      return entries;
+    } on AppException {
+      rethrow;
+    } catch (e) {
+      throw StorageException('Failed to read integer settings: $e');
     }
   }
 }

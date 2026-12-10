@@ -31,3 +31,7 @@ final class NotFoundException extends AppException {
 final class ValidationException extends AppException {
   const ValidationException(super.message);
 }
+
+final class BackupFileException extends AppException {
+  const BackupFileException(super.message);
+}

@@ -20,7 +20,7 @@ abstract final class StorageKeys {
   static const String reminderPermissionPromptedKey =
       'reminder_permission_prompted';
 
-  /// Version 1: One-time reset of pre-release demo/seeded data.
-  /// Never increment with a destructive clear in future releases.
+  /// Version 1: Compatibility marker for existing local data.
+  /// Future migrations must preserve records and migrate them individually.
   static const int currentStorageVersion = 1;
 }

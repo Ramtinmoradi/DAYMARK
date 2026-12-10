@@ -19,6 +19,9 @@ abstract final class ErrorMapper {
     if (error is ValidationException) {
       return ValidationFailure(error.message);
     }
+    if (error is BackupFileException) {
+      return BackupFileFailure(error.message);
+    }
     if (error is NotFoundException) {
       return UnknownFailure(error.message);
     }
