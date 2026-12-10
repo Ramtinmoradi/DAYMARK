@@ -2,6 +2,7 @@ import '../../../../core/result/result.dart';
 import '../entities/task.dart';
 
 abstract interface class TaskRepository {
+  Stream<List<TaskEntity>> watchAllTasks();
   Future<Result<List<TaskEntity>>> getAllTasks();
   Future<Result<TaskEntity>> getTaskById(String id);
   Future<Result<TaskEntity>> createTask(TaskEntity task);
