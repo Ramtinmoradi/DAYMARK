@@ -6,17 +6,19 @@ import '../../../../core/usecase/usecase.dart';
 import '../../../../core/utils/date_time_utils.dart';
 import '../../../profile/domain/repositories/profile_repository.dart';
 import '../../../projects/domain/repositories/project_repository.dart';
+import '../../../tasks/domain/entities/task.dart';
 import '../../../tasks/domain/repositories/task_repository.dart';
 import '../entities/dashboard_summary.dart';
 import '../repositories/dashboard_repository.dart';
 
 class GetDashboardSummaryParams extends Equatable {
-  const GetDashboardSummaryParams({this.referenceDate});
+  const GetDashboardSummaryParams({this.referenceDate, this.tasks});
 
   final DateTime? referenceDate;
+  final List<TaskEntity>? tasks;
 
   @override
-  List<Object?> get props => [referenceDate];
+  List<Object?> get props => [referenceDate, tasks];
 }
 
 class GetDashboardSummary
@@ -37,9 +39,15 @@ class GetDashboardSummary
   Future<Result<DashboardSummary>> call(
     GetDashboardSummaryParams params,
   ) async {
-    final tasksResult = await _taskRepository.getAllTasks();
-    if (tasksResult.isFailure) {
-      return ResultFailure(tasksResult.failureOrNull!);
+    List<TaskEntity> tasks;
+    if (params.tasks != null) {
+      tasks = params.tasks!;
+    } else {
+      final tasksResult = await _taskRepository.getAllTasks();
+      if (tasksResult.isFailure) {
+        return ResultFailure(tasksResult.failureOrNull!);
+      }
+      tasks = tasksResult.valueOrNull ?? const [];
     }
 
     final projectsResult = await _projectRepository.getAllProjects();
@@ -62,7 +70,6 @@ class GetDashboardSummary
       AppConstants.upcomingWindowDays,
     );
 
-    final tasks = tasksResult.valueOrNull ?? const [];
     final projects = projectsResult.valueOrNull ?? const [];
     final projectNamesById = {for (final p in projects) p.id: p.name};
 
