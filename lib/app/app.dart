@@ -1,9 +1,13 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../config/app_build_config.dart';
 import '../core/constants/app_constants.dart';
 import '../core/design_system/theme/app_theme.dart';
+import '../features/reminders/domain/repositories/reminder_repository.dart';
+import '../features/reminders/domain/usecases/reconcile_reminders.dart';
 import '../l10n/app_localizations.dart';
 import 'di/injection.dart';
 import 'locale/app_locale_cubit.dart';
@@ -15,41 +19,95 @@ class DaymarkApp extends StatefulWidget {
     this.initialLocation = RoutePaths.today,
     this.initialLanguageCode,
     this.localeCubit,
+    this.reminderRepository,
+    this.reconcileReminders,
     super.key,
   });
 
   final String initialLocation;
   final String? initialLanguageCode;
   final AppLocaleCubit? localeCubit;
+  final ReminderRepository? reminderRepository;
+  final ReconcileReminders? reconcileReminders;
 
   @override
   State<DaymarkApp> createState() => _DaymarkAppState();
 }
 
-class _DaymarkAppState extends State<DaymarkApp> {
+class _DaymarkAppState extends State<DaymarkApp> with WidgetsBindingObserver {
   late final AppRouter _appRouter;
   late final AppLocaleCubit _localeCubit;
   late final bool _ownsCubit;
+  ReminderRepository? _reminderRepository;
+  ReconcileReminders? _reconcileReminders;
+  StreamSubscription<String>? _tapSubscription;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _appRouter = AppRouter(initialLocation: widget.initialLocation);
     if (widget.localeCubit != null) {
       _localeCubit = widget.localeCubit!;
       _ownsCubit = false;
     } else {
       _localeCubit = getIt<AppLocaleCubit>(
-        param1:
-            widget.initialLanguageCode ??
-            AppBuildConfig.resolveDefaultLanguageCode(),
+        param1: widget.initialLanguageCode ?? AppBuildConfig.resolveDefaultLanguageCode(),
       );
       _ownsCubit = true;
+    }
+
+    _reminderRepository =
+        widget.reminderRepository ??
+        (getIt.isRegistered<ReminderRepository>() ? getIt<ReminderRepository>() : null);
+    _reconcileReminders =
+        widget.reconcileReminders ??
+        (getIt.isRegistered<ReconcileReminders>() ? getIt<ReconcileReminders>() : null);
+
+    _tapSubscription = _reminderRepository?.notificationTapTaskIds.listen(
+      _openTaskFromNotification,
+    );
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _initializeAndReconcileOnStartup();
+    });
+  }
+
+  Future<void> _initializeAndReconcileOnStartup() async {
+    if (!mounted) return;
+    await _reminderRepository?.initialize();
+    final initialTaskId = await _reminderRepository?.consumeInitialNotificationTaskId();
+    if (initialTaskId != null && initialTaskId.isNotEmpty && mounted) {
+      _openTaskFromNotification(initialTaskId);
+    }
+    await _reconcileActiveReminders();
+  }
+
+  Future<void> _reconcileActiveReminders() async {
+    if (_reconcileReminders == null) return;
+    await _reconcileReminders!(
+      ReconcileRemindersParams(localeCode: _localeCubit.state.languageCode),
+    );
+  }
+
+  void _openTaskFromNotification(String taskId) {
+    if (!mounted || taskId.trim().isEmpty) return;
+    _appRouter.router.push(
+      RoutePaths.taskDetailsLocation(taskId.trim(), returnTo: RoutePaths.today),
+    );
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _reconcileActiveReminders();
     }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _tapSubscription?.cancel();
     if (_ownsCubit) {
       _localeCubit.close();
     }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'app/app.dart';
 import 'app/di/injection.dart';
@@ -20,8 +20,7 @@ Future<void> bootstrap() async {
     final profileResult = await getIt<GetUserProfile>()(const NoParams());
     final initialRoute = profileResult.fold(
       onFailure: (_) => RoutePaths.today,
-      onSuccess: (profile) =>
-          (!profile.hasCompletedOnboarding && !profile.hasDisplayName)
+      onSuccess: (profile) => (!profile.hasCompletedOnboarding && !profile.hasDisplayName)
           ? RoutePaths.welcome
           : RoutePaths.today,
     );
@@ -29,12 +28,7 @@ Future<void> bootstrap() async {
       onFailure: (_) => AppBuildConfig.resolveDefaultLanguageCode(),
       onSuccess: (profile) => profile.languageCode,
     );
-    runApp(
-      DaymarkApp(
-        initialLocation: initialRoute,
-        initialLanguageCode: initialLanguageCode,
-      ),
-    );
+    runApp(DaymarkApp(initialLocation: initialRoute, initialLanguageCode: initialLanguageCode));
   } catch (e) {
     runApp(_StorageStartupFailureApp(errorMessage: e.toString()));
   }

@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
@@ -78,8 +78,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,9 +86,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -347,7 +344,7 @@ abstract class AppLocalizations {
   /// No description provided for @notificationsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Notifications'**
+  /// **'Upcoming Tasks'**
   String get notificationsTitle;
 
   /// No description provided for @notificationsSemantic.
@@ -359,13 +356,13 @@ abstract class AppLocalizations {
   /// No description provided for @markAllRead.
   ///
   /// In en, this message translates to:
-  /// **'Mark all read'**
+  /// **'Mark reviewed'**
   String get markAllRead;
 
   /// No description provided for @notificationsAllCaughtUp.
   ///
   /// In en, this message translates to:
-  /// **'All caught up. No pending alerts.'**
+  /// **'All caught up. No upcoming tasks.'**
   String get notificationsAllCaughtUp;
 
   /// No description provided for @quickCreateTaskSemantic.
@@ -1279,6 +1276,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'DAYMARK could not initialize local storage. Details: {details}'**
   String storageUnavailableMessage(String details);
+
+  /// No description provided for @reminderAtDueTime.
+  ///
+  /// In en, this message translates to:
+  /// **'At due time'**
+  String get reminderAtDueTime;
+
+  /// No description provided for @reminderAtDueTimeShort.
+  ///
+  /// In en, this message translates to:
+  /// **'At time'**
+  String get reminderAtDueTimeShort;
+
+  /// No description provided for @reminderPermissionDeniedBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Task saved, but notifications are disabled on this device.'**
+  String get reminderPermissionDeniedBanner;
+
+  /// No description provided for @reminderOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get reminderOpenSettings;
+
+  /// No description provided for @reminderSkippedPastBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Task saved. Reminder was not scheduled because the reminder time is in the past.'**
+  String get reminderSkippedPastBanner;
+
+  /// No description provided for @reminderScheduledLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder scheduled'**
+  String get reminderScheduledLabel;
+
+  /// No description provided for @backupRestoreTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Local Backup & Restore'**
+  String get backupRestoreTitle;
+
+  /// No description provided for @backupRestoreSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export or restore your tasks, projects, and settings offline as JSON.'**
+  String get backupRestoreSubtitle;
+
+  /// No description provided for @exportBackupAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Export Backup JSON'**
+  String get exportBackupAction;
+
+  /// No description provided for @restoreBackupAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from JSON'**
+  String get restoreBackupAction;
+
+  /// No description provided for @copyBackupAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy JSON'**
+  String get copyBackupAction;
+
+  /// No description provided for @backupCopiedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup JSON copied to clipboard'**
+  String get backupCopiedToast;
+
+  /// No description provided for @pasteBackupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste your DAYMARK backup JSON here...'**
+  String get pasteBackupHint;
+
+  /// No description provided for @restoreConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace current local data?'**
+  String get restoreConfirmTitle;
+
+  /// No description provided for @restoreConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{taskCount} tasks and {projectCount} projects from this backup will replace your current local data.'**
+  String restoreConfirmMessage(String taskCount, String projectCount);
+
+  /// No description provided for @restoreConfirmAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore Backup'**
+  String get restoreConfirmAction;
+
+  /// No description provided for @restoreSuccessToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup restored ({taskCount} tasks, {projectCount} projects)'**
+  String restoreSuccessToast(String taskCount, String projectCount);
+
+  /// No description provided for @backupInvalidError.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid or unsupported backup JSON.'**
+  String get backupInvalidError;
+
+  /// No description provided for @backupDuplicateIdError.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup contains duplicate task or project IDs.'**
+  String get backupDuplicateIdError;
+
+  /// No description provided for @backupEmptyError.
+  ///
+  /// In en, this message translates to:
+  /// **'Please paste backup JSON first.'**
+  String get backupEmptyError;
+
+  /// No description provided for @validationTaskTitleRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a task title.'**
+  String get validationTaskTitleRequired;
+
+  /// No description provided for @languageSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to save language preference.'**
+  String get languageSaveError;
 }
 
 class _AppLocalizationsDelegate

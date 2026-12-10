@@ -72,10 +72,10 @@
   "upcomingDeadlines": "Upcoming Deadlines",
   "next7Days": "Next 7 days",
   "noUpcomingDeadlines": "No upcoming deadlines in the next 7 days.",
-  "notificationsTitle": "Notifications",
+  "notificationsTitle": "Upcoming Tasks",
   "notificationsSemantic": "Notifications",
-  "markAllRead": "Mark all read",
-  "notificationsAllCaughtUp": "All caught up. No pending alerts.",
+  "markAllRead": "Mark reviewed",
+  "notificationsAllCaughtUp": "All caught up. No upcoming tasks.",
   "quickCreateTaskSemantic": "Quick create task",
   "todayWithTime": "Today · {time}",
   "@todayWithTime": {
@@ -414,5 +414,47 @@
         "type": "String"
       }
     }
-  }
+  },
+  "reminderAtDueTime": "At due time",
+  "reminderAtDueTimeShort": "At time",
+  "reminderPermissionDeniedBanner": "Task saved, but notifications are disabled on this device.",
+  "reminderOpenSettings": "Open Settings",
+  "reminderSkippedPastBanner": "Task saved. Reminder was not scheduled because the reminder time is in the past.",
+  "reminderScheduledLabel": "Reminder scheduled",
+  "backupRestoreTitle": "Local Backup & Restore",
+  "backupRestoreSubtitle": "Export or restore your tasks, projects, and settings offline as JSON.",
+  "exportBackupAction": "Export Backup JSON",
+  "restoreBackupAction": "Restore from JSON",
+  "copyBackupAction": "Copy JSON",
+  "backupCopiedToast": "Backup JSON copied to clipboard",
+  "pasteBackupHint": "Paste your DAYMARK backup JSON here...",
+  "restoreConfirmTitle": "Replace current local data?",
+  "restoreConfirmMessage": "{taskCount} tasks and {projectCount} projects from this backup will replace your current local data.",
+  "@restoreConfirmMessage": {
+    "placeholders": {
+      "taskCount": {
+        "type": "String"
+      },
+      "projectCount": {
+        "type": "String"
+      }
+    }
+  },
+  "restoreConfirmAction": "Restore Backup",
+  "restoreSuccessToast": "Backup restored ({taskCount} tasks, {projectCount} projects)",
+  "@restoreSuccessToast": {
+    "placeholders": {
+      "taskCount": {
+        "type": "String"
+      },
+      "projectCount": {
+        "type": "String"
+      }
+    }
+  },
+  "backupInvalidError": "Invalid or unsupported backup JSON.",
+  "backupDuplicateIdError": "Backup contains duplicate task or project IDs.",
+  "backupEmptyError": "Please paste backup JSON first.",
+  "validationTaskTitleRequired": "Please enter a task title.",
+  "languageSaveError": "Unable to save language preference."
 }

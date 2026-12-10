@@ -142,16 +142,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noUpcomingDeadlines => 'No upcoming deadlines in the next 7 days.';
 
   @override
-  String get notificationsTitle => 'Notifications';
+  String get notificationsTitle => 'Upcoming Tasks';
 
   @override
   String get notificationsSemantic => 'Notifications';
 
   @override
-  String get markAllRead => 'Mark all read';
+  String get markAllRead => 'Mark reviewed';
 
   @override
-  String get notificationsAllCaughtUp => 'All caught up. No pending alerts.';
+  String get notificationsAllCaughtUp => 'All caught up. No upcoming tasks.';
 
   @override
   String get quickCreateTaskSemantic => 'Quick create task';
@@ -681,4 +681,78 @@ class AppLocalizationsEn extends AppLocalizations {
   String storageUnavailableMessage(String details) {
     return 'DAYMARK could not initialize local storage. Details: $details';
   }
+
+  @override
+  String get reminderAtDueTime => 'At due time';
+
+  @override
+  String get reminderAtDueTimeShort => 'At time';
+
+  @override
+  String get reminderPermissionDeniedBanner =>
+      'Task saved, but notifications are disabled on this device.';
+
+  @override
+  String get reminderOpenSettings => 'Open Settings';
+
+  @override
+  String get reminderSkippedPastBanner =>
+      'Task saved. Reminder was not scheduled because the reminder time is in the past.';
+
+  @override
+  String get reminderScheduledLabel => 'Reminder scheduled';
+
+  @override
+  String get backupRestoreTitle => 'Local Backup & Restore';
+
+  @override
+  String get backupRestoreSubtitle =>
+      'Export or restore your tasks, projects, and settings offline as JSON.';
+
+  @override
+  String get exportBackupAction => 'Export Backup JSON';
+
+  @override
+  String get restoreBackupAction => 'Restore from JSON';
+
+  @override
+  String get copyBackupAction => 'Copy JSON';
+
+  @override
+  String get backupCopiedToast => 'Backup JSON copied to clipboard';
+
+  @override
+  String get pasteBackupHint => 'Paste your DAYMARK backup JSON here...';
+
+  @override
+  String get restoreConfirmTitle => 'Replace current local data?';
+
+  @override
+  String restoreConfirmMessage(String taskCount, String projectCount) {
+    return '$taskCount tasks and $projectCount projects from this backup will replace your current local data.';
+  }
+
+  @override
+  String get restoreConfirmAction => 'Restore Backup';
+
+  @override
+  String restoreSuccessToast(String taskCount, String projectCount) {
+    return 'Backup restored ($taskCount tasks, $projectCount projects)';
+  }
+
+  @override
+  String get backupInvalidError => 'Invalid or unsupported backup JSON.';
+
+  @override
+  String get backupDuplicateIdError =>
+      'Backup contains duplicate task or project IDs.';
+
+  @override
+  String get backupEmptyError => 'Please paste backup JSON first.';
+
+  @override
+  String get validationTaskTitleRequired => 'Please enter a task title.';
+
+  @override
+  String get languageSaveError => 'Unable to save language preference.';
 }

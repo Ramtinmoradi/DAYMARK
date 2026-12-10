@@ -142,17 +142,17 @@ class AppLocalizationsFa extends AppLocalizations {
   String get noUpcomingDeadlines => 'در ۷ روز آینده مهلت پیش رویی وجود ندارد.';
 
   @override
-  String get notificationsTitle => 'اعلان‌ها';
+  String get notificationsTitle => 'کارهای پیش رو';
 
   @override
   String get notificationsSemantic => 'اعلان‌ها';
 
   @override
-  String get markAllRead => 'خوانده شدن همه';
+  String get markAllRead => 'بررسی شد';
 
   @override
   String get notificationsAllCaughtUp =>
-      'همه بررسی شد. هشدار معلقی وجود ندارد.';
+      'همه بررسی شد. کار پیش رویی وجود ندارد.';
 
   @override
   String get quickCreateTaskSemantic => 'ایجاد سریع کار';
@@ -682,4 +682,80 @@ class AppLocalizationsFa extends AppLocalizations {
   String storageUnavailableMessage(String details) {
     return 'DAYMARK نتوانست حافظه محلی را راه‌اندازی کند. جزئیات: $details';
   }
+
+  @override
+  String get reminderAtDueTime => 'در زمان سررسید';
+
+  @override
+  String get reminderAtDueTimeShort => 'به‌موقع';
+
+  @override
+  String get reminderPermissionDeniedBanner =>
+      'کار ذخیره شد، اما اعلان‌ها در این دستگاه غیرفعال هستند.';
+
+  @override
+  String get reminderOpenSettings => 'باز کردن تنظیمات';
+
+  @override
+  String get reminderSkippedPastBanner =>
+      'کار ذخیره شد. یادآور زمان‌بندی نشد زیرا زمان آن گذشته است.';
+
+  @override
+  String get reminderScheduledLabel => 'یادآور زمان‌بندی شد';
+
+  @override
+  String get backupRestoreTitle => 'پشتیبان‌گیری و بازیابی محلی';
+
+  @override
+  String get backupRestoreSubtitle =>
+      'خروجی یا بازیابی آفلاین کارها، پروژه‌ها و تنظیمات در قالب JSON.';
+
+  @override
+  String get exportBackupAction => 'خروجی JSON پشتیبان';
+
+  @override
+  String get restoreBackupAction => 'بازیابی از JSON';
+
+  @override
+  String get copyBackupAction => 'کپی JSON';
+
+  @override
+  String get backupCopiedToast => 'JSON پشتیبان در حافظه کپی شد';
+
+  @override
+  String get pasteBackupHint =>
+      'متن JSON پشتیبان DAYMARK را اینجا جای‌گذاری کنید...';
+
+  @override
+  String get restoreConfirmTitle => 'جایگزینی داده‌های فعلی؟';
+
+  @override
+  String restoreConfirmMessage(String taskCount, String projectCount) {
+    return '$taskCount کار و $projectCount پروژه از این پشتیبان جایگزین داده‌های فعلی شما خواهد شد.';
+  }
+
+  @override
+  String get restoreConfirmAction => 'بازیابی پشتیبان';
+
+  @override
+  String restoreSuccessToast(String taskCount, String projectCount) {
+    return 'پشتیبان بازیابی شد ($taskCount کار، $projectCount پروژه)';
+  }
+
+  @override
+  String get backupInvalidError =>
+      'فایل پشتیبان JSON نامعتبر یا پشتیبانی‌نشده است.';
+
+  @override
+  String get backupDuplicateIdError =>
+      'پشتیبانی دارای شناسه‌های تکراری کار یا پروژه است.';
+
+  @override
+  String get backupEmptyError => 'لطفاً ابتدا متن JSON پشتیبان را وارد کنید.';
+
+  @override
+  String get validationTaskTitleRequired => 'لطفاً عنوان کار را وارد کنید.';
+
+  @override
+  String get languageSaveError => 'ذخیره تنظیم زبان امکان‌پذیر نشد.';
 }
