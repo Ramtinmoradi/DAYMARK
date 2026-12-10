@@ -17,28 +17,28 @@ dependencies:
   timezone: ^0.11.2
   go_router: ^18.2.0
   equatable: ^3.0.0
+  share_plus: ^13.3.1
+  material_ui: any
+  file_picker: ^13.6.1
+  cupertino_ui: any
   flutter_bloc: ^9.1.2
   hive_ce_flutter: ^2.6.2
   cupertino_icons: ^2.0.0
-  flutter_timezone: ^5.1.1
+  flutter_native_splash: ^2.4.8
   flutter_localizations:
     sdk: flutter
+  flutter_timezone: ^5.1.1
   flutter_local_notifications: ^23.0.4
 
-  material_ui: any
-  cupertino_ui: any
-  file_picker: ^13.6.1
-  share_plus: ^13.3.1
-  flutter_native_splash: ^2.4.8
 dev_dependencies:
   mocktail: ^1.0.4
   bloc_test: ^10.0.1
-  flutter_lints: ^6.0.0
-  hive_ce_generator: ^1.12.2
-
   flutter_test:
     sdk: flutter
+  flutter_lints: ^6.0.0
+  hive_ce_generator: ^1.12.2
   flutter_launcher_icons: ^0.14.4
+
 
 flutter:
   generate: true
